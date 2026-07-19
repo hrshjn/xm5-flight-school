@@ -1,0 +1,2651 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X-M5 Flight School</title>
+<meta name="description" content="Interactive Fujifilm X-M5 camera simulator — learn the exposure triangle, depth of field, and real camera settings by playing.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📷</text></svg>">
+</head>
+<body>
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#101114; --bg2:#15161b; --panel:#1b1d23; --panel2:#22252c; --panel3:#2a2d35;
+  --line:#2e3138; --line2:#3d4149;
+  --ink:#eceef2; --mut:#9aa1ad; --faint:#6d737f;
+  --green:#3fd68c; --green-dim:#2b9e68; --amber:#f2b34c; --red:#f26d5f; --blue:#6fb2f0;
+  --silver-hi:#e3e6ec; --silver:#b9bec8; --silver-lo:#7c828e;
+  --lcd:#08090b;
+  --shadow:0 10px 30px rgba(0,0,0,.45);
+  --r:14px;
+  --disp:"Futura","Avenir Next","Century Gothic","Trebuchet MS",sans-serif;
+  --body:"Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Cascadia Mono",monospace;
+}
+:root[data-theme="light"]{ color-scheme: dark; } /* committed camera-body world; page carries its own dark ground in every viewer theme */
+html,body{background:var(--bg);}
+body{
+  font-family:var(--body); color:var(--ink); margin:0; line-height:1.55;
+  background:
+    radial-gradient(1200px 500px at 70% -200px, rgba(111,178,240,.05), transparent 60%),
+    radial-gradient(900px 500px at 10% 110%, rgba(242,179,76,.04), transparent 60%),
+    var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+#app{max-width:1180px;margin:0 auto;padding:0 20px 80px;}
+button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer;}
+button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:6px;}
+a{color:var(--blue);text-decoration:none;}
+a:hover{text-decoration:underline;}
+::selection{background:rgba(111,178,240,.3);}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:14px 4px 10px;
+  background:linear-gradient(var(--bg) 78%, transparent);backdrop-filter:blur(6px);}
+.brand{display:flex;align-items:center;gap:10px;margin-right:6px;}
+.brand svg{width:30px;height:30px;flex:none;}
+.brand .t{font-family:var(--disp);font-size:17px;letter-spacing:.06em;font-weight:700;white-space:nowrap;}
+.brand .t small{display:block;font-family:var(--body);font-size:10.5px;letter-spacing:.22em;color:var(--mut);font-weight:600;}
+.tabs{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;}
+.tabs::-webkit-scrollbar{display:none;}
+.tabbtn{padding:8px 13px;border-radius:99px;font-size:13.5px;font-weight:600;color:var(--mut);white-space:nowrap;border:1px solid transparent;}
+.tabbtn:hover{color:var(--ink);}
+.tabbtn.on{color:var(--ink);background:var(--panel2);border-color:var(--line2);}
+.tabbtn .cnt{font-size:10.5px;color:var(--amber);margin-left:4px;font-family:var(--mono);}
+.iconbtn{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--mut);font-size:15px;}
+.iconbtn:hover{color:var(--ink);border-color:var(--line2);}
+
+.tab{display:none;animation:tabin .25s ease;}
+.tab.on{display:block;}
+@keyframes tabin{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important;}}
+
+/* ---------- generic ---------- */
+.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--r);}
+.eyebrow{font-size:10.5px;letter-spacing:.22em;font-weight:700;color:var(--faint);text-transform:uppercase;}
+h1,h2,h3{font-family:var(--disp);letter-spacing:.02em;text-wrap:balance;}
+h2{font-size:22px;margin:0 0 6px;}
+h3{font-size:16px;margin:0 0 4px;}
+.lede{color:var(--mut);max-width:64ch;margin:0;}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;border:1px solid var(--line2);font-size:11.5px;font-weight:600;color:var(--mut);background:var(--panel);}
+.chip.good{color:var(--green);border-color:rgba(63,214,140,.35);}
+.chip.warn{color:var(--amber);border-color:rgba(242,179,76,.4);}
+.chip.bad{color:var(--red);border-color:rgba(242,109,95,.4);}
+.chip.info{color:var(--blue);border-color:rgba(111,178,240,.4);}
+.kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 5px;color:var(--mut);}
+.term{border-bottom:1px dotted var(--faint);cursor:help;position:relative;}
+.hr{border:none;border-top:1px solid var(--line);margin:14px 0;}
+
+/* ---------- shoot layout ---------- */
+.shoot-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:10px 0 14px;flex-wrap:wrap;}
+.shoot-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:16px;align-items:start;}
+@media (max-width:940px){.shoot-grid{grid-template-columns:1fr;}}
+.stage-col{min-width:0;display:flex;flex-direction:column;gap:14px;}
+
+.scene-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin;}
+.scene-tab{flex:none;display:flex;flex-direction:column;gap:1px;padding:7px 12px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--mut);text-align:left;}
+.scene-tab b{font-size:12.5px;color:var(--ink);font-weight:600;white-space:nowrap;}
+.scene-tab span{font-size:10.5px;white-space:nowrap;}
+.scene-tab.on{border-color:var(--silver-lo);background:var(--panel3);box-shadow:0 0 0 1px var(--silver-lo);}
+
+/* LCD */
+.lcd-wrap{background:linear-gradient(180deg,#141519,#0c0d10);border:1px solid #33363d;border-radius:18px;padding:10px;box-shadow:var(--shadow);}
+.lcd{position:relative;border-radius:10px;overflow:hidden;background:var(--lcd);border:1px solid #000;}
+.lcd svg.scene{display:block;width:100%;height:auto;}
+.osd{position:absolute;inset:0;pointer-events:none;font-family:var(--mono);font-size:12px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8);}
+.osd-top{position:absolute;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;align-items:center;}
+.osd-top .lft,.osd-top .rgt{display:flex;gap:8px;align-items:center;}
+.osd-bot{position:absolute;bottom:0;left:0;right:0;display:flex;gap:14px;align-items:center;padding:7px 12px;background:linear-gradient(transparent,rgba(0,0,0,.65));font-size:13px;}
+.osd-bot .v{display:flex;align-items:baseline;gap:4px;}
+.osd-bot .v small{font-size:9.5px;color:#cfd3da;letter-spacing:.08em;}
+.osd-bot .v b{font-weight:600;}
+.osd .auto-tag{font-size:8.5px;color:#9fe8c3;border:1px solid rgba(159,232,195,.5);padding:0 3px;border-radius:3px;letter-spacing:.1em;}
+.blink{animation:blink 1s steps(2,start) infinite;color:var(--red)!important;}
+@keyframes blink{to{visibility:hidden;}}
+.osd-ic{font-size:11px;background:rgba(0,0,0,.45);padding:2px 7px;border-radius:6px;letter-spacing:.06em;}
+.osd-ic.on{color:var(--green);}
+.afbox{position:absolute;width:52px;height:40px;border:2px solid var(--green);border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.4);opacity:0;transition:opacity .2s,left .15s,top .15s;}
+.afbox.show{opacity:1;}
+.blackout{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;}
+.blackout.snap{animation:snapb .22s ease;}
+@keyframes snapb{0%{opacity:0;}30%{opacity:1;}100%{opacity:0;}}
+.thirds{position:absolute;inset:0;opacity:0;transition:opacity .2s;
+  background:
+   linear-gradient(to right, transparent calc(33.33% - .5px), rgba(255,255,255,.28) calc(33.33% - .5px), rgba(255,255,255,.28) calc(33.33% + .5px), transparent calc(33.33% + .5px)),
+   linear-gradient(to right, transparent calc(66.66% - .5px), rgba(255,255,255,.28) calc(66.66% - .5px), rgba(255,255,255,.28) calc(66.66% + .5px), transparent calc(66.66% + .5px)),
+   linear-gradient(to bottom, transparent calc(33.33% - .5px), rgba(255,255,255,.28) calc(33.33% - .5px), rgba(255,255,255,.28) calc(33.33% + .5px), transparent calc(33.33% + .5px)),
+   linear-gradient(to bottom, transparent calc(66.66% - .5px), rgba(255,255,255,.28) calc(66.66% - .5px), rgba(255,255,255,.28) calc(66.66% + .5px), transparent calc(66.66% + .5px));}
+.thirds.on{opacity:1;}
+.tint-ov{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;}
+.lcd-hint{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);font-size:11.5px;font-family:var(--body);color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.2);padding:4px 12px;border-radius:99px;opacity:0;transition:opacity .3s;pointer-events:none;}
+.lcd-hint.show{opacity:1;}
+
+/* mission HUD */
+.mission-hud{display:none;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border:1px solid rgba(242,179,76,.4);border-radius:12px;background:linear-gradient(180deg,rgba(242,179,76,.09),rgba(242,179,76,.03));}
+.mission-hud.on{display:flex;}
+.mission-hud .mtitle{font-weight:700;font-size:13px;color:var(--amber);letter-spacing:.04em;}
+.mcheck{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:var(--mut);}
+.mcheck .dot{width:15px;height:15px;border-radius:50%;display:grid;place-items:center;font-size:9px;border:1px solid var(--line2);color:transparent;}
+.mcheck.ok{color:var(--green);}
+.mcheck.ok .dot{background:rgba(63,214,140,.15);border-color:var(--green);color:var(--green);}
+.mission-hud .quit{margin-left:auto;font-size:11.5px;color:var(--faint);}
+
+/* DOF panel */
+.dof-panel{padding:12px 14px;}
+.dof-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin-bottom:6px;}
+.dof-stats{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--mut);}
+.dof-stats b{font-family:var(--mono);font-weight:600;}
+.dof-stats .fr b{color:var(--blue);} .dof-stats .bh b{color:var(--red);} .dof-stats .hy b{color:var(--amber);} .dof-stats .tt b{color:var(--ink);}
+#dofSvg{display:block;width:100%;height:auto;cursor:crosshair;border-radius:8px;}
+
+/* filmstrip */
+.filmstrip{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;min-height:20px;}
+.shot{flex:none;width:148px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);text-align:left;}
+.shot svg{display:block;width:100%;height:auto;}
+.shot .cap{padding:5px 8px;font-family:var(--mono);font-size:9.5px;color:var(--mut);line-height:1.5;}
+.shot:hover{border-color:var(--silver-lo);}
+.strip-empty{font-size:12px;color:var(--faint);padding:6px 2px;}
+
+/* ---------- control deck ---------- */
+.deck{display:flex;flex-direction:column;gap:12px;min-width:0;}
+.deckpanel{padding:13px 14px;}
+.deckpanel .ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.deckpanel .ph .eyebrow{color:var(--silver-lo);}
+.ph .hint{font-size:11px;color:var(--faint);}
+
+/* dials */
+.dials{display:flex;gap:10px;justify-content:space-around;flex-wrap:wrap;}
+.dial{display:flex;flex-direction:column;align-items:center;gap:7px;width:132px;}
+.dial-face{position:relative;width:108px;height:108px;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%, #4a4e58, #23252b 58%, #17181d);
+  border:1px solid #4a4e56;box-shadow:inset 0 2px 6px rgba(255,255,255,.09), inset 0 -8px 14px rgba(0,0,0,.5), 0 6px 14px rgba(0,0,0,.45);}
+.dial-face::before{content:"";position:absolute;inset:7px;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg, #383b43 0deg 3deg, #262930 3deg 8deg);opacity:.5;
+  -webkit-mask:radial-gradient(circle, transparent 62%, #000 64%);mask:radial-gradient(circle, transparent 62%, #000 64%);}
+.dial-core{position:absolute;inset:16px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  background:radial-gradient(circle at 38% 30%, #d9dce2, #a9aeb8 55%, #83879222 130%),linear-gradient(180deg,#c9ccd3,#8e939d);
+  color:#17181c;box-shadow:inset 0 1px 2px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.35);}
+.dial-core .val{font-family:var(--disp);font-weight:700;font-size:15px;letter-spacing:.02em;line-height:1.1;text-align:center;}
+.dial-core .sub{font-size:8px;letter-spacing:.14em;font-weight:700;color:#3c4049;text-transform:uppercase;}
+.dial-mark{position:absolute;top:-3px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--amber);filter:drop-shadow(0 1px 1px rgba(0,0,0,.6));}
+.dial-arrow{position:absolute;top:50%;transform:translateY(-50%);width:26px;height:52px;display:grid;place-items:center;color:#c6cad2;font-size:15px;border-radius:8px;}
+.dial-arrow:hover{color:#fff;background:rgba(255,255,255,.06);}
+.dial-arrow.l{left:-6px;} .dial-arrow.r{right:-6px;}
+.dial-lab{font-size:10.5px;letter-spacing:.18em;font-weight:700;color:var(--faint);text-transform:uppercase;}
+.dial-desc{font-size:11px;color:var(--mut);text-align:center;line-height:1.4;min-height:30px;}
+
+/* steppers */
+.ctl{margin-bottom:13px;}
+.ctl:last-child{margin-bottom:2px;}
+.ctl-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;}
+.ctl-name{font-size:11px;letter-spacing:.14em;font-weight:700;color:var(--mut);text-transform:uppercase;display:flex;gap:7px;align-items:center;}
+.ctl-val{font-family:var(--mono);font-size:15px;font-weight:600;}
+.ctl-val small{font-size:10px;color:var(--faint);margin-left:4px;}
+.autotag{font-size:8.5px;color:var(--green);border:1px solid rgba(63,214,140,.4);padding:0 4px;border-radius:4px;letter-spacing:.12em;font-family:var(--mono);}
+.locktag{font-size:8.5px;color:var(--faint);border:1px solid var(--line2);padding:0 4px;border-radius:4px;letter-spacing:.12em;font-family:var(--mono);}
+.ctl-row{display:flex;align-items:center;gap:8px;}
+.stepbtn{width:26px;height:26px;flex:none;border-radius:8px;border:1px solid var(--line2);background:linear-gradient(180deg,var(--panel3),var(--panel2));font-size:14px;color:var(--silver);display:grid;place-items:center;}
+.stepbtn:hover{color:#fff;border-color:var(--silver-lo);}
+.stepbtn:disabled{opacity:.3;cursor:default;}
+.ctl input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:26px;background:transparent;margin:0;min-width:0;}
+.ctl input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--trackbg,linear-gradient(90deg,var(--line2),var(--line)));}
+.ctl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f2f4f7,#a9aeb8);border:1px solid #666c78;box-shadow:0 2px 5px rgba(0,0,0,.5);}
+.ctl input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line);}
+.ctl input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:#c9ccd3;border:1px solid #666c78;}
+.ctl input[type=range]:disabled{opacity:.35;}
+.ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:8.5px;color:var(--faint);padding:2px 2px 0;}
+.ctl-note{font-size:10.5px;color:var(--faint);margin-top:3px;line-height:1.45;}
+.ctl-note b{color:var(--mut);font-weight:600;}
+
+/* toggles & selects */
+.tgl-row{display:flex;gap:8px;flex-wrap:wrap;}
+.tgl{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:12px;font-weight:600;color:var(--mut);}
+.tgl .sw{width:26px;height:15px;border-radius:99px;background:var(--line2);position:relative;transition:background .15s;flex:none;}
+.tgl .sw::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--silver);transition:left .15s;}
+.tgl.on{color:var(--ink);border-color:rgba(63,214,140,.4);}
+.tgl.on .sw{background:var(--green-dim);}
+.tgl.on .sw::after{left:13px;background:#eafff3;}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+.seg button{padding:6px 12px;font-size:12px;font-weight:600;color:var(--mut);border-right:1px solid var(--line);}
+.seg button:last-child{border-right:none;}
+.seg button.on{background:var(--panel3);color:var(--ink);}
+.lens-cards{display:flex;flex-direction:column;gap:7px;}
+.lens-card{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:11px;border:1px solid var(--line);background:var(--panel);text-align:left;}
+.lens-card.on{border-color:var(--silver-lo);background:var(--panel3);box-shadow:0 0 0 1px var(--silver-lo);}
+.lens-glass{width:34px;height:34px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%, #5b8fc7, #1d2c44 60%, #0c1220);border:2px solid #565b66;box-shadow:inset 0 0 6px rgba(0,0,0,.8);}
+.lens-card b{display:block;font-size:12px;line-height:1.3;}
+.lens-card span{font-size:10.5px;color:var(--faint);line-height:1.35;display:block;}
+
+/* meter & histogram */
+.meterrow{display:flex;gap:14px;align-items:stretch;}
+.meterbox{flex:1;min-width:0;}
+.meter-scale{position:relative;height:44px;}
+#meterSvg,#histoSvg{display:block;width:100%;height:auto;}
+.status-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+
+/* shutter */
+.firing-row{display:flex;gap:14px;align-items:center;}
+.shutterbtn{width:74px;height:74px;flex:none;border-radius:50%;position:relative;
+  background:radial-gradient(circle at 36% 30%, #eef0f4, #b3b8c2 52%, #878c97);
+  border:1px solid #5c626e;box-shadow:0 5px 14px rgba(0,0,0,.5), inset 0 2px 3px rgba(255,255,255,.8), inset 0 -6px 10px rgba(0,0,0,.3);}
+.shutterbtn::after{content:"";position:absolute;inset:12px;border-radius:50%;border:1px solid rgba(0,0,0,.25);}
+.shutterbtn:active{transform:translateY(2px);box-shadow:0 2px 6px rgba(0,0,0,.5), inset 0 2px 3px rgba(255,255,255,.6);}
+.shutterbtn .thread{position:absolute;inset:26px;border-radius:50%;background:radial-gradient(circle at 40% 35%, #d7dae0, #9298a3);border:1px solid rgba(0,0,0,.3);}
+.firing-copy{flex:1;font-size:11.5px;color:var(--mut);line-height:1.5;}
+.firing-copy .lnk{font-size:11.5px;color:var(--blue);padding:0;}
+
+/* coach */
+.coach{display:flex;gap:10px;padding:12px 14px;border-radius:var(--r);border:1px solid rgba(111,178,240,.28);background:linear-gradient(180deg,rgba(111,178,240,.07),rgba(111,178,240,.02));}
+.coach .cface{width:34px;height:34px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%, #3c4250, #191b21);border:1px solid var(--line2);display:grid;place-items:center;font-size:16px;}
+.coach .ctxt{font-size:12.5px;color:var(--ink);line-height:1.55;}
+.coach .ctxt b{color:var(--blue);}
+.coach .ctag{font-size:9.5px;letter-spacing:.18em;color:var(--blue);font-weight:700;text-transform:uppercase;display:block;margin-bottom:1px;}
+
+/* ---------- learn ---------- */
+.learn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;margin-top:16px;}
+.learn-card{padding:16px 18px;display:flex;flex-direction:column;gap:8px;}
+.learn-card .lc-head{display:flex;align-items:center;gap:10px;}
+.lc-ic{width:38px;height:38px;flex:none;border-radius:11px;display:grid;place-items:center;font-size:18px;background:var(--panel3);border:1px solid var(--line2);}
+.learn-card p{margin:0;font-size:13px;color:var(--mut);}
+.learn-card p b, .learn-card li b{color:var(--ink);font-weight:600;}
+.learn-card ul{margin:2px 0 0;padding-left:18px;font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:5px;}
+.widgetframe{margin-top:6px;border:1px solid var(--line);border-radius:11px;background:var(--bg2);padding:12px;overflow-x:auto;}
+.stripthumbs{display:flex;gap:8px;}
+.stripthumbs figure{margin:0;flex:1;min-width:86px;}
+.stripthumbs svg{display:block;width:100%;height:auto;border-radius:7px;border:1px solid var(--line);}
+.stripthumbs figcaption{font-family:var(--mono);font-size:9.5px;color:var(--mut);text-align:center;padding-top:4px;line-height:1.45;}
+.mathbox{font-family:var(--mono);font-size:11.5px;color:var(--mut);background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:9px 12px;overflow-x:auto;white-space:nowrap;}
+details.under{border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:12.5px;color:var(--mut);}
+details.under summary{cursor:pointer;font-weight:600;color:var(--mut);font-size:12px;}
+.buckets{display:flex;gap:14px;align-items:flex-end;justify-content:space-around;}
+
+/* ---------- gallery ---------- */
+.gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-top:16px;}
+.gal-card{overflow:hidden;display:flex;flex-direction:column;}
+.gal-art{position:relative;}
+.gal-art svg{display:block;width:100%;height:auto;}
+.gal-body{padding:13px 15px 15px;display:flex;flex-direction:column;gap:9px;flex:1;}
+.gal-title{display:flex;justify-content:space-between;gap:10px;align-items:baseline;}
+.gal-title h3{margin:0;}
+.gal-title .vibe{font-size:10.5px;color:var(--faint);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;}
+.exif{display:flex;gap:6px;flex-wrap:wrap;}
+.exif .chip{font-family:var(--mono);font-weight:500;color:var(--silver);}
+.why{margin:0;padding-left:16px;font-size:12.5px;color:var(--mut);display:flex;flex-direction:column;gap:4px;}
+.why b{color:var(--ink);font-weight:600;}
+.patt{font-size:11.5px;color:var(--amber);border-top:1px dashed var(--line2);padding-top:8px;margin-top:auto;}
+.patt b{letter-spacing:.1em;font-size:10px;text-transform:uppercase;}
+.tryit{align-self:flex-start;padding:7px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--panel3);font-size:12px;font-weight:600;color:var(--ink);}
+.tryit:hover{border-color:var(--silver-lo);}
+.masters{margin-top:18px;padding:16px 18px;}
+.masters ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:6px;}
+
+/* ---------- missions ---------- */
+.mis-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:16px;}
+.mis-card{padding:15px 17px;display:flex;flex-direction:column;gap:8px;position:relative;}
+.mis-card .mnum{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.15em;}
+.mis-card p{margin:0;font-size:12.5px;color:var(--mut);}
+.mis-card .goal{font-size:12px;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:8px 11px;line-height:1.5;}
+.mis-foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:4px;}
+.startbtn{padding:7px 16px;border-radius:9px;font-size:12.5px;font-weight:700;color:#15161a;background:linear-gradient(180deg,var(--silver-hi),var(--silver));border:1px solid #6a707c;}
+.startbtn:hover{filter:brightness(1.06);}
+.mis-badge{font-size:11px;color:var(--faint);}
+.mis-card.done{border-color:rgba(63,214,140,.45);}
+.mis-card.done::after{content:"CLEARED";position:absolute;top:12px;right:-26px;transform:rotate(38deg);font-size:9px;letter-spacing:.22em;font-weight:800;color:#0d3524;background:var(--green);padding:2px 30px;}
+.quizrow{display:flex;flex-direction:column;gap:8px;}
+.quizq{font-size:13px;color:var(--ink);}
+.quizopts{display:flex;gap:8px;flex-wrap:wrap;}
+.quizopt{padding:7px 13px;border-radius:9px;border:1px solid var(--line2);font-family:var(--mono);font-size:12.5px;color:var(--mut);}
+.quizopt:hover{color:var(--ink);border-color:var(--silver-lo);}
+.quizopt.right{border-color:var(--green);color:var(--green);}
+.quizopt.wrong{border-color:var(--red);color:var(--red);}
+.quizex{font-size:12px;color:var(--mut);min-height:34px;}
+
+/* ---------- camera tour ---------- */
+.tour-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr);gap:16px;margin-top:16px;align-items:start;}
+@media (max-width:900px){.tour-grid{grid-template-columns:1fr;}}
+.tour-fig{padding:18px;}
+.tour-fig svg{display:block;width:100%;height:auto;}
+.hotlist{display:flex;flex-direction:column;gap:8px;}
+.hot{padding:11px 13px;border-radius:11px;border:1px solid var(--line);background:var(--panel);display:flex;gap:11px;align-items:flex-start;}
+.hot.onx{border-color:var(--amber);background:linear-gradient(180deg,rgba(242,179,76,.08),transparent);}
+.hot .hn{width:22px;height:22px;flex:none;border-radius:50%;background:var(--panel3);border:1px solid var(--line2);display:grid;place-items:center;font-family:var(--mono);font-size:10.5px;color:var(--amber);font-weight:700;}
+.hot > div > b{display:block;font-size:12.5px;}
+.hot p b{color:var(--ink);font-weight:600;}
+.hot p{margin:2px 0 0;font-size:12px;color:var(--mut);line-height:1.5;}
+.spec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px;margin-top:14px;}
+.spec{padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:var(--panel);}
+.spec .k{font-size:9.5px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;font-weight:700;}
+.spec .v{font-size:13.5px;font-weight:600;margin-top:2px;line-height:1.35;}
+.spec .v small{display:block;font-size:10.5px;color:var(--mut);font-weight:500;}
+.checklist{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;}
+.checklist li{display:flex;gap:9px;font-size:12.5px;color:var(--mut);align-items:flex-start;}
+.checklist li::before{content:"→";color:var(--green);font-weight:700;flex:none;}
+.checklist b{color:var(--ink);font-weight:600;}
+
+/* ---------- overlays ---------- */
+.toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;}
+.toast{background:var(--panel3);border:1px solid var(--line2);color:var(--ink);font-size:12.5px;padding:9px 16px;border-radius:99px;box-shadow:var(--shadow);animation:toastin .25s ease;max-width:90vw;text-align:center;}
+@keyframes toastin{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+.ovl{position:fixed;inset:0;z-index:100;background:rgba(8,9,11,.75);backdrop-filter:blur(4px);display:none;place-items:center;padding:20px;}
+.ovl.on{display:grid;}
+.ovl-card{max-width:480px;width:100%;padding:26px 28px;border-radius:20px;background:linear-gradient(180deg,var(--panel3),var(--panel));border:1px solid var(--line2);box-shadow:var(--shadow);text-align:center;}
+.ovl-card h2{font-size:24px;}
+.ovl-card p{color:var(--mut);font-size:14px;margin:8px 0 0;}
+.ovl-card .big{font-size:44px;line-height:1;}
+.ovl-actions{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap;}
+.ghostbtn{padding:9px 18px;border-radius:10px;border:1px solid var(--line2);font-size:13px;font-weight:600;color:var(--mut);}
+.ghostbtn:hover{color:var(--ink);}
+.confetti{position:fixed;top:-10px;width:9px;height:14px;z-index:120;pointer-events:none;animation:fall linear forwards;}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.2;}}
+
+.section-head{margin:26px 0 4px;}
+.foot{margin-top:44px;border-top:1px solid var(--line);padding-top:16px;font-size:11.5px;color:var(--faint);line-height:1.7;}
+</style>
+
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="none" stroke="#b9bec8" stroke-width="2"/><g stroke="#b9bec8" stroke-width="2" fill="none"><path d="M20 20 L20 3.5"/><path d="M20 20 L34.3 11.75"/><path d="M20 20 L34.3 28.25"/><path d="M20 20 L20 36.5"/><path d="M20 20 L5.7 28.25"/><path d="M20 20 L5.7 11.75"/></g><circle cx="20" cy="20" r="5" fill="#f2b34c"/></svg>
+      <div class="t">X‑M5 FLIGHT SCHOOL<small>YOUR FIRST CAMERA, EXPLAINED BY PLAYING</small></div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+    <button class="iconbtn" id="sndBtn" title="Dial &amp; shutter sounds">♪</button>
+  </header>
+
+  <section class="tab on" id="tab-shoot" aria-label="Shoot simulator">
+    <div class="shoot-head">
+      <div>
+        <div class="eyebrow">Simulator · real optics math</div>
+        <h2 style="margin:2px 0 3px">Point it at something</h2>
+        <p class="lede">Every slider below behaves like the real dial on your X‑M5. Watch the screen, the meter and the depth‑of‑field bar react — then press the shutter.</p>
+      </div>
+    </div>
+    <div class="mission-hud" id="missionHud"></div>
+    <div class="shoot-grid" style="margin-top:12px">
+      <div class="stage-col">
+        <div class="scene-tabs" id="sceneTabs" role="tablist" aria-label="Scenes"></div>
+        <div class="lcd-wrap">
+          <div class="lcd" id="lcdBox">
+            <div id="sceneHost"></div>
+            <div class="tint-ov" id="tintOv"></div>
+            <div class="thirds" id="thirdsOv"></div>
+            <div class="osd">
+              <div class="osd-top">
+                <div class="lft"><span class="osd-ic" id="osdScene"></span><span class="osd-ic" id="osdLens"></span></div>
+                <div class="rgt"><span class="osd-ic" id="osdKit" style="display:none"></span><span class="osd-ic" id="osdWarn" style="display:none"></span><span class="osd-ic">▮▮▮▯</span></div>
+              </div>
+              <div class="osd-bot" id="osdBot"></div>
+            </div>
+            <div class="afbox" id="afBox"></div>
+            <div class="lcd-hint" id="lcdHint">tap anything on screen to focus on it</div>
+            <div class="blackout" id="blackout"></div>
+          </div>
+        </div>
+        <div class="panel dof-panel">
+          <div class="dof-top">
+            <div><span class="eyebrow">Depth of field · top‑down view</span></div>
+            <div class="dof-stats num" id="dofStats"></div>
+          </div>
+          <div id="dofHost"></div>
+          <div class="ctl-note" id="dofNote" style="margin-top:6px"></div>
+        </div>
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px">Roll · your captures</div>
+          <div class="filmstrip" id="filmstrip"><div class="strip-empty">Nothing yet — press the big silver button.</div></div>
+        </div>
+      </div>
+      <aside class="deck" id="deck"></aside>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-learn" aria-label="Learn the fundamentals">
+    <div class="section-head">
+      <div class="eyebrow">Ground school</div>
+      <h2>How a camera actually works</h2>
+      <p class="lede">Nine short lessons, each with a live demo running on the same physics as the simulator. Read one, then go break things in the Shoot tab.</p>
+    </div>
+    <div class="learn-grid" id="learnGrid"></div>
+  </section>
+
+  <section class="tab" id="tab-gallery" aria-label="Gallery of example shots">
+    <div class="section-head">
+      <div class="eyebrow">Pattern matching</div>
+      <h2>Read a photo, guess the recipe</h2>
+      <p class="lede">Stylised studies of classic shot types — the kind of frames that fill adventure portfolios. Each card explains <em>why</em> those settings, then loads them into the simulator so you can feel it.</p>
+    </div>
+    <div class="gal-grid" id="galGrid"></div>
+    <div class="panel masters" id="masters"></div>
+  </section>
+
+  <section class="tab" id="tab-missions" aria-label="Missions">
+    <div class="section-head">
+      <div class="eyebrow">Flight checks</div>
+      <h2>Missions</h2>
+      <p class="lede">Each mission is one real photographic problem. Solve it in the simulator and the badge is yours. Do them in order — they build on each other.</p>
+    </div>
+    <div class="mis-grid" id="misGrid"></div>
+  </section>
+
+  <section class="tab" id="tab-camera" aria-label="Your X-M5">
+    <div class="section-head">
+      <div class="eyebrow">Owner's briefing</div>
+      <h2>Your Fujifilm X‑M5</h2>
+      <p class="lede">What every dial does, what this camera is great at, where it needs your help — and how to set it up on day one.</p>
+    </div>
+    <div id="tourHost"></div>
+  </section>
+
+  <footer class="foot">
+    <p><b>About this simulator.</b> The exposure, depth‑of‑field, motion‑blur and noise behaviour here is computed from real photographic formulas (thin‑lens DOF with an APS‑C circle of confusion of 0.020&nbsp;mm, EV arithmetic in ⅓‑stops), with rendering simplified for clarity — film simulations are approximations of character, not colour‑accurate profiles. A fan‑made study tool: not affiliated with FUJIFILM. Verify specs in the official manual. Go study the greats: <a href="https://codymitchell.com" target="_blank" rel="noopener">Cody Mitchell</a> · <a href="https://www.chrisburkard.com/Stills/Adventure" target="_blank" rel="noopener">Chris Burkard</a> · <a href="https://jimmychin.com/stills" target="_blank" rel="noopener">Jimmy Chin</a>.</p>
+  </footer>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<div class="ovl" id="ovl" role="dialog" aria-modal="true"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   X-M5 FLIGHT SCHOOL — single-file camera simulator
+   ============================================================ */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const SVGNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, ...kids) {
+  const isSvg = /^(svg|g|rect|circle|ellipse|line|path|polygon|polyline|text|defs|linearGradient|radialGradient|stop|filter|feGaussianBlur|feTurbulence|feColorMatrix|feComponentTransfer|feFuncR|feFuncG|feFuncB|feOffset|feMerge|feMergeNode|feDisplacementMap|clipPath|use|tspan|pattern|mask)$/.test(tag);
+  const n = isSvg ? document.createElementNS(SVGNS, tag) : document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null) continue;
+    if (k === "class") n.setAttribute("class", v);
+    else if (k === "html") n.innerHTML = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+}
+const log2 = x => Math.log(x) / Math.LN2;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function fmtM(m) {
+  if (!isFinite(m)) return "∞";
+  if (m >= 100) return "∞";
+  if (m >= 10) return m.toFixed(1) + " m";
+  if (m >= 1) return m.toFixed(2) + " m";
+  return (m * 100).toFixed(0) + " cm";
+}
+function nearestIdx(arr, v, key) {
+  let bi = 0, bd = Infinity;
+  arr.forEach((it, i) => { const x = key ? key(it) : it; const d = Math.abs(Math.log(x) - Math.log(v)); if (d < bd) { bd = d; bi = i; } });
+  return bi;
+}
+function toast(msg, ms) {
+  const t = el("div", { class: "toast", html: msg });
+  $("#toasts").append(t);
+  setTimeout(() => { t.style.opacity = "0"; t.style.transition = "opacity .4s"; setTimeout(() => t.remove(), 400); }, ms || 2600);
+}
+/* ---------- tiny sounds (WebAudio, gesture-driven, mutable) ---------- */
+const Snd = {
+  on: (localStorage.getItem("xm5_snd") ?? "1") === "1", ctx: null,
+  ac() { if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } return this.ctx; },
+  click(freq, dur, gain) {
+    if (!this.on) return; const ac = this.ac(); if (!ac) return;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = "square"; o.frequency.value = freq || 2200;
+    g.gain.setValueAtTime(gain || .028, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + (dur || .03));
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + (dur || .03));
+  },
+  detent() { this.click(2600, .022, .02); },
+  shutter() {
+    if (!this.on) return; const ac = this.ac(); if (!ac) return;
+    const mk = (t0, f) => { const b = ac.createBuffer(1, ac.sampleRate * .04, ac.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2); const s = ac.createBufferSource(); s.buffer = b; const flt = ac.createBiquadFilter(); flt.type = "bandpass"; flt.frequency.value = f; const g = ac.createGain(); g.gain.value = .5; s.connect(flt).connect(g).connect(ac.destination); s.start(ac.currentTime + t0); };
+    mk(0, 3200); mk(.055, 1600);
+  }
+};
+
+/* ============================================================
+   CAMERA DATA — X-M5 + lenses
+   ============================================================ */
+const COC = 0.020;           // circle of confusion, APS-C (mm)
+const CROP = 1.5;            // focal length multiplier vs full frame
+const SENSOR_W = 23.5;       // mm
+const THIRD = Math.pow(2, 1 / 3);
+function thirdsBetween(a, b) { // geometric series in 1/3 stops
+  const out = []; let v = a;
+  while (v <= b * 1.02) { out.push(v); v *= THIRD; }
+  return out;
+}
+/* Aperture list: standard 1/3-stop f-numbers (photographic conventions) */
+const AP_ALL = [1.4, 1.6, 1.8, 2, 2.2, 2.5, 2.8, 3.2, 3.5, 4, 4.5, 5, 5.6, 6.3, 7.1, 8, 9, 10, 11, 13, 14, 16, 18, 20, 22];
+const AP_FULL = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16, 22];
+/* Shutter list: 30s … 1/4000 mechanical, then electronic to 1/32000 */
+const SH_ALL = (() => {
+  const secs = [30, 25, 20, 15, 13, 10, 8, 6, 5, 4, 3, 2.5, 2, 1.6, 1.3, 1, .8, .6, .5, .4];
+  const den = [3, 4, 5, 6, 8, 10, 13, 15, 20, 25, 30, 40, 50, 60, 80, 100, 125, 160, 200, 250, 320, 400, 500, 640, 800, 1000, 1250, 1600, 2000, 2500, 3200, 4000, 5000, 6400, 8000, 10000, 12800, 16000, 20000, 25600, 32000];
+  const out = secs.map(s => ({ t: s, label: s >= 1 ? (Number.isInteger(s) ? s + '"' : s.toFixed(1) + '"') : s.toFixed(1) + '"', es: false }));
+  den.forEach(d => out.push({ t: 1 / d, label: "1/" + d, es: d > 4000 }));
+  return out;
+})();
+const ISO_ALL = [160, 200, 250, 320, 400, 500, 640, 800, 1000, 1250, 1600, 2000, 2500, 3200, 4000, 5000, 6400, 8000, 10000, 12800];
+const COMP_ALL = (() => { const o = []; for (let i = -9; i <= 9; i++) o.push(i / 3); return o; })();
+const ND_OPTS = [{ v: 0, label: "none" }, { v: 3, label: "ND8 · –3 EV" }, { v: 10, label: "ND1000 · –10 EV" }];
+const LENSES = [
+  {
+    id: "kit", short: "XC 15–45", name: "XC 15–45mm f/3.5–5.6 OIS PZ", fmin: 15, fmax: 45,
+    apAt(f) { const t = (Math.log(f) - Math.log(15)) / (Math.log(45) - Math.log(15)); return Math.exp(lerp(Math.log(3.5), Math.log(5.6), t)); },
+    minAp: 22, ois: true, oisStops: 3.5, marks: [15, 23, 35, 45],
+    blurb: "The kit lens. Wide to short tele, stabilised, tiny. Its dark f/3.5–5.6 aperture is the plot twist of half these lessons."
+  },
+  {
+    id: "prime", short: "XF 35 f/1.4", name: "XF 35mm f/1.4 R", fmin: 35, fmax: 35,
+    apAt() { return 1.4; }, minAp: 16, ois: false, oisStops: 0, marks: [35],
+    blurb: "A classic fast prime (53mm equiv). One focal length, but a huge f/1.4 pupil: melted backgrounds and 6× the light of the kit zoom."
+  },
+  {
+    id: "tele", short: "XF 70–300", name: "XF 70–300mm f/4–5.6 OIS", fmin: 70, fmax: 300,
+    apAt(f) { const t = (Math.log(f) - Math.log(70)) / (Math.log(300) - Math.log(70)); return Math.exp(lerp(Math.log(4), Math.log(5.6), t)); },
+    minAp: 22, ois: true, oisStops: 4, marks: [70, 135, 200, 300],
+    blurb: "Reach. 105–450mm equivalent — wildlife, surf, compressed mountain layers. OIS helps, but fast shutters rule here."
+  }
+];
+const SIMS = [
+  { id: "provia", dial: "STD", name: "PROVIA / Standard", css: { sat: 1.04, con: 1.04, bri: 1 }, tint: null, grain: 0, note: "The honest default. Start here." },
+  { id: "velvia", dial: "V", name: "Velvia / Vivid", css: { sat: 1.45, con: 1.15, bri: .99 }, tint: null, grain: 0, note: "Slide-film punch. Landscapes love it, skin tones don't." },
+  { id: "astia", dial: "S", name: "ASTIA / Soft", css: { sat: 1.12, con: .95, bri: 1.01 }, tint: null, grain: 0, note: "Gentle contrast, kind to faces." },
+  { id: "cchrome", dial: "CC", name: "CLASSIC CHROME", css: { sat: .72, con: 1.1, bri: .98 }, tint: "rgba(70,100,125,.10)", grain: 0, note: "Muted, documentary. The internet's favourite." },
+  { id: "reala", dial: "RA", name: "REALA ACE", css: { sat: 1.0, con: 1.06, bri: 1 }, tint: null, grain: 0, note: "Faithful colour, crisp tone. New-school favourite." },
+  { id: "cneg", dial: "NC", name: "CLASSIC Neg.", css: { sat: .8, con: 1.17, bri: .99 }, tint: "rgba(96,140,110,.12)", grain: .04, note: "90s point-and-shoot mood. Street magic." },
+  { id: "nneg", dial: "NN", name: "NOSTALGIC Neg.", css: { sat: .9, con: 1.04, bri: 1.01 }, tint: "rgba(255,170,80,.13)", grain: .03, note: "Amber warmth, 70s album cover." },
+  { id: "eterna", dial: "E", name: "ETERNA / Cinema", css: { sat: .62, con: .87, bri: 1.01 }, tint: null, grain: 0, note: "Flat and filmic — made for video." },
+  { id: "acros", dial: "A", name: "ACROS (B&W)", css: { sat: 0, con: 1.15, bri: 1 }, gray: true, tint: null, grain: .07, note: "Fujifilm's beloved monochrome, fine grain included." }
+];
+const MODES = [
+  { id: "AUTO", label: "AUTO", desc: "Camera drives everything. Great snapshots, zero learning. You're here to leave this mode." },
+  { id: "P", label: "P", desc: "Program: camera picks aperture + shutter, you keep ISO, comp & everything else. Training wheels, quick." },
+  { id: "A", label: "A", desc: "Aperture priority — you choose depth of field, camera solves shutter. The classic home base." },
+  { id: "S", label: "S", desc: "Shutter priority — you choose motion (freeze/blur), camera solves aperture." },
+  { id: "M", label: "M", desc: "Manual — you set both, the meter just gives its opinion. Full control, full responsibility." }
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  sceneId: "portrait",
+  mode: "A",
+  lensId: "kit",
+  focal: 45,
+  apIdx: 0,            // index into current aperture list (0 = wide open)
+  shIdx: SH_ALL.findIndex(s => s.label === "1/125"),
+  isoIdx: 0,
+  autoIso: true,
+  comp: 0,
+  focus: 2.0,          // metres
+  simIdx: 0,
+  nd: 0,
+  tripod: false,
+  pan: false,
+  peaking: false,
+  thirds: false,
+  shots: [],
+  mission: null,
+  badges: {}
+};
+try { Object.assign(state.badges, JSON.parse(localStorage.getItem("xm5_badges") || "{}")); } catch (e) { }
+const lens = () => LENSES.find(l => l.id === state.lensId);
+function apListFor(lensObj, focal) {
+  const maxAp = lensObj.apAt(focal);
+  return AP_ALL.filter(a => a >= maxAp * 0.97 && a <= lensObj.minAp * 1.02);
+}
+
+/* ============================================================
+   EXPOSURE ENGINE
+   ============================================================ */
+/* Scene light is expressed as EV at ISO 100. Correct exposure:
+   log2(N²/t) = lightEV + log2(ISO/100) − comp                    */
+function solveExposure() {
+  const sc = SCENES[state.sceneId];
+  const L = lens();
+  const lightEV = sc.ev100 - state.nd;
+  const apList = apListFor(L, state.focal);
+  state.apIdx = clamp(state.apIdx, 0, apList.length - 1);
+  const eqFL = state.focal * CROP;
+  const tSafe = 1 / Math.max(10, eqFL);   // handheld rule of thumb (pre-OIS)
+  const compEff = (state.mode === "AUTO") ? 0 : (state.mode === "M" && !state.autoIso ? 0 : state.comp);
+  const autoIso = state.mode === "AUTO" ? true : state.autoIso;
+  const isoMaxAuto = 6400;
+
+  let N, t, ISO, apAuto = false, shAuto = false, isoAuto = autoIso, clip = null;
+
+  const needEVs = iso => lightEV + log2(iso / 100) - compEff;     // required log2(N²/t)
+  const solveT = (n, iso) => n * n / Math.pow(2, needEVs(iso));
+  const solveN = (tt, iso) => Math.sqrt(tt * Math.pow(2, needEVs(iso)));
+  const solveISO = (n, tt) => 100 * Math.pow(2, log2(n * n / tt) - lightEV + compEff);
+  const snapT = tt => { const i = nearestIdx(SH_ALL, clamp(tt, SH_ALL[SH_ALL.length - 1].t, 30), s => s.t); return i; };
+  const snapISO = v => nearestIdx(ISO_ALL, clamp(v, 160, isoMaxAuto));
+
+  if (state.mode === "M") {
+    N = apList[state.apIdx]; t = SH_ALL[state.shIdx].t;
+    if (autoIso) { const want = solveISO(N, t); const i = snapISO(want); ISO = ISO_ALL[i]; state.isoIdx = i; if (want < 150 || want > isoMaxAuto * 1.06) clip = "iso"; }
+    else ISO = ISO_ALL[state.isoIdx];
+  } else if (state.mode === "A") {
+    N = apList[state.apIdx]; shAuto = true;
+    if (autoIso) {
+      const tWant = Math.min(tSafe * (L.ois && !state.tripod ? 4 : 1), 1 / 60);
+      let iso = solveISO(N, tWant);
+      if (iso < 160) { ISO = 160; }
+      else if (iso > isoMaxAuto) { ISO = isoMaxAuto; }
+      else ISO = ISO_ALL[snapISO(iso)];
+      state.isoIdx = ISO_ALL.indexOf(ISO_ALL[snapISO(ISO)]);
+    } else ISO = ISO_ALL[state.isoIdx];
+    const ti = snapT(solveT(N, ISO)); state.shIdx = ti; t = SH_ALL[ti].t;
+    const exact = solveT(N, ISO);
+    if (exact > 30 * 1.4) clip = "slow"; else if (exact < SH_ALL[SH_ALL.length - 1].t * .7) clip = "fast";
+  } else if (state.mode === "S") {
+    t = SH_ALL[state.shIdx].t; apAuto = true;
+    if (autoIso) {
+      let iso = solveISO(apList[Math.floor(apList.length / 2)], t);
+      // try base ISO first: can lens cover it?
+      let nBase = solveN(t, 160);
+      if (nBase >= apList[0] && nBase <= apList[apList.length - 1]) ISO = 160;
+      else if (nBase < apList[0]) { ISO = ISO_ALL[snapISO(solveISO(apList[0], t))]; }
+      else ISO = 160;
+    } else ISO = ISO_ALL[state.isoIdx];
+    let n = solveN(t, ISO);
+    if (n < apList[0]) { n = apList[0]; clip = "dark"; }
+    if (n > apList[apList.length - 1]) { n = apList[apList.length - 1]; clip = "bright"; }
+    const ni = nearestIdx(apList, n); state.apIdx = ni; N = apList[ni];
+  } else { // P or AUTO
+    apAuto = shAuto = true;
+    ISO = autoIso ? 160 : ISO_ALL[state.isoIdx];
+    const oisMult = (L.ois && !state.tripod) ? 4 : 1;
+    const pick = iso => {
+      for (const n of apList) { const tt = solveT(n, iso); if (tt <= tSafe * oisMult) return { n, tt }; }
+      return { n: apList[0], tt: solveT(apList[0], iso) };
+    };
+    let r = pick(ISO);
+    if (autoIso) {
+      let guard = 0;
+      while (r.tt > tSafe * oisMult && ISO < isoMaxAuto && guard++ < 24) { const i = ISO_ALL.indexOf(ISO); ISO = ISO_ALL[Math.min(ISO_ALL.length - 1, i + 1)]; if (ISO > isoMaxAuto) { ISO = isoMaxAuto; break; } r = pick(ISO); }
+      state.isoIdx = ISO_ALL.indexOf(ISO);
+    }
+    // prefer stopping down a touch in bright light for balance
+    const ni = nearestIdx(apList, r.n); state.apIdx = ni; N = apList[ni];
+    const ti = snapT(solveT(N, ISO)); state.shIdx = ti; t = SH_ALL[ti].t;
+    const exact = solveT(N, ISO);
+    if (exact > 30 * 1.4) clip = "slow"; else if (exact < SH_ALL[SH_ALL.length - 1].t * .7) clip = "fast";
+  }
+
+  const rawOffset = log2(ISO / 100) + lightEV - log2(N * N / t);   // + = brighter than midpoint
+  const needle = rawOffset - ((state.mode === "M" && !autoIso) ? 0 : compEff);
+  return { N, t, ISO, apAuto, shAuto, isoAuto: autoIso, clip, rawOffset, needle, lightEV, apList, tSafe, eqFL, compEff, es: SH_ALL[state.shIdx] ? SH_ALL[state.shIdx].es && shAuto === false : false };
+}
+
+/* ---------- optics ---------- */
+function dofCalc(fmm, N, sM) {
+  const f = fmm, s = sM * 1000;
+  const H = f * f / (N * COC) + f;
+  const near = s * (H - f) / (H + s - 2 * f);
+  const far = (s >= H) ? Infinity : s * (H - f) / (H - s);
+  return { H: H / 1000, near: near / 1000, far: far === Infinity ? Infinity : far / 1000 };
+}
+function cocAt(fmm, N, sM, dM) {
+  const f = fmm, s = sM * 1000, d = Math.min(dM, 1e7) * 1000;
+  if (Math.abs(d - s) < 1) return 0;
+  return (f * f / N) * Math.abs(d - s) / (d * Math.max(1, (s - f)));
+}
+const PXMM = 40;             // preview px per sensor mm (with mild exaggeration)
+function defocusPx(fmm, N, sM, dM) { return clamp(cocAt(fmm, N, sM, dM) * PXMM, 0, 30); }
+function motionPx(vMs, dM, fmm, t) { return clamp(vMs * fmm * t / Math.max(.3, dM) * PXMM * 1.15, 0, 60); }
+function shakeInfo(res) {
+  if (state.tripod) return { px: 0, limit: Infinity };
+  const L = lens();
+  const limit = (1 / Math.max(10, res.eqFL)) * (L.ois ? Math.pow(2, L.oisStops) : 1);
+  const t = res.t;
+  if (t <= limit) return { px: 0, limit };
+  return { px: clamp(2.4 * log2(t / limit) + 1, 0, 18), limit };
+}
+/* ============================================================
+   SCENES — layered SVG worlds. Distances in metres drive optics.
+   Art is drawn at "correct exposure"; the engine grades it.
+   ============================================================ */
+function grad(defs, id, x1, y1, x2, y2, stops) {
+  const g = el("linearGradient", { id, x1, y1, x2, y2 });
+  stops.forEach(([o, c, op]) => g.append(el("stop", { offset: o, "stop-color": c, "stop-opacity": op == null ? 1 : op })));
+  defs.append(g); return `url(#${id})`;
+}
+function rgrad(defs, id, cx, cy, r, stops) {
+  const g = el("radialGradient", { id, cx, cy, r });
+  stops.forEach(([o, c, op]) => g.append(el("stop", { offset: o, "stop-color": c, "stop-opacity": op == null ? 1 : op })));
+  defs.append(g); return `url(#${id})`;
+}
+function personFig(x, y, h, o) { // standing figure, y = feet baseline
+  o = o || {};
+  const g = el("g", { transform: `translate(${x},${y}) scale(${h / 100})${o.flip ? " scale(-1,1)" : ""}` });
+  g.append(el("ellipse", { cx: 0, cy: 0, rx: 16, ry: 3.6, fill: "#000", opacity: .25 }));
+  g.append(el("path", { d: "M-6,-38 L-7.5,-2 L-3,-2 L-1.5,-30 L1.5,-30 L3,-2 L7.5,-2 L6,-38 Z", fill: o.pants || "#2c3140" })); // legs
+  g.append(el("path", { d: "M-8,-72 Q-10,-40 -6.5,-37 L6.5,-37 Q10,-40 8,-72 Q0,-77 -8,-72 Z", fill: o.coat || "#a5432f" }));   // torso
+  g.append(el("path", { d: "M-8,-70 Q-13,-56 -11,-44 L-8,-45 Q-9.5,-58 -7,-68 Z", fill: o.coat || "#a5432f" }));               // arm L
+  g.append(el("path", { d: "M8,-70 Q13,-56 11,-44 L8,-45 Q9.5,-58 7,-68 Z", fill: o.coat || "#a5432f" }));                     // arm R
+  g.append(el("circle", { cx: 0, cy: -82, r: 8.5, fill: o.skin || "#e8b48e" }));                                               // head
+  g.append(el("path", { d: "M-8.5,-84 Q-8,-93 0,-93 Q8,-93 8.5,-84 Q4,-89 0,-88.5 Q-4,-89 -8.5,-84 Z", fill: o.hair || "#3a2c22" }));
+  if (o.scarf) g.append(el("path", { d: "M-7,-72 Q0,-68 7,-72 L6,-66 Q0,-63 -6,-66 Z", fill: o.scarf }));
+  return g;
+}
+function treeBlob(x, y, w, hue, seed) {
+  const g = el("g");
+  const r = w / 2;
+  g.append(el("rect", { x: x - w * .04, y: y - w * .12, width: w * .08, height: w * .55, fill: "#4a3b2c", rx: w * .02 }));
+  [[0, -.42, .5], [-.32, -.22, .38], [.3, -.24, .4], [0, -.16, .46]].forEach(([dx, dy, rr], i) => {
+    g.append(el("circle", { cx: x + dx * w, cy: y + dy * w * 1.6 - w * .1, r: r * rr * (1 + ((seed + i) % 3) * .06), fill: hue }));
+  });
+  return g;
+}
+function cloudPuff(x, y, s, fill, op) {
+  const g = el("g", { opacity: op == null ? .9 : op });
+  [[0, 0, 1], [-.8, .18, .7], [.8, .2, .75], [.35, -.28, .6], [-.4, -.22, .55]].forEach(([dx, dy, r]) =>
+    g.append(el("ellipse", { cx: x + dx * s, cy: y + dy * s, rx: s * r, ry: s * r * .62, fill })));
+  return g;
+}
+
+const SCENES = {
+  /* ---------------- 1 · GOLDEN HOUR PORTRAIT ---------------- */
+  portrait: {
+    name: "Golden Hour Portrait", sub: "aperture playground", ev100: 12.3, icon: "🧡",
+    subject: { layer: "subj", label: "your friend", d: 2.0, v: 0.05 },
+    focusDefault: 2.0,
+    hist: [{ c: .3, w: .13, a: .9 }, { c: .55, w: .1, a: .7 }, { c: .82, w: .07, a: .5 }],
+    coach: "Backlit person, dreamy light. This scene is about <b>aperture</b>: try the kit lens at f/5.6, then grab the 35mm f/1.4 and watch the trees melt.",
+    build(defs, uid, small) {
+      const L = [];
+      const sky = el("g");
+      sky.append(el("rect", { x: 0, y: 0, width: 960, height: 640, fill: grad(defs, uid + "psky", 0, 0, 0, 1, [[0, "#7f9bc0"], [.45, "#dcae8a"], [.72, "#f2c08a"], [1, "#f7d9a8"]]) }));
+      sky.append(el("circle", { cx: 700, cy: 385, r: 46, fill: "#fff3d6" }));
+      sky.append(el("circle", { cx: 700, cy: 385, r: 110, fill: rgrad(defs, uid + "psun", .5, .5, .5, [[0, "#ffe9bd", .85], [1, "#ffe9bd", 0]]) }));
+      sky.append(el("rect", { x: 0, y: 415, width: 960, height: 225, fill: "#b98c56" }));
+      L.push({ id: "sky", label: "sky & sun", d: 4000, g: sky });
+
+      const far = el("g");
+      far.append(el("rect", { x: 0, y: 405, width: 960, height: 80, fill: "#9c7a4e", opacity: .55 }));
+      [[60, 470, 150, "#57583a"], [230, 468, 190, "#4e5434"], [420, 472, 150, "#5a5c3b"], [610, 470, 175, "#515636"], [820, 470, 200, "#565a38"], [950, 472, 140, "#4d5233"]].forEach(([x, y, w, c], i) => far.append(treeBlob(x, y, w, c, i)));
+      far.append(el("rect", { x: 0, y: 462, width: 960, height: 178, fill: "#8a6b42" }));
+      L.push({ id: "trees", label: "treeline", d: 12, g: far });
+
+      const mid = el("g");
+      [[130, 530, 95, "#6a6b3f"], [790, 535, 120, "#63653c"], [905, 545, 80, "#6d6e42"]].forEach(([x, y, w, c], i) => mid.append(treeBlob(x, y, w, c, i + 2)));
+      mid.append(el("path", { d: "M0,560 Q240,540 480,556 Q720,572 960,552 L960,640 L0,640 Z", fill: "#7d6437" }));
+      L.push({ id: "bushes", label: "bushes", d: 5, g: mid });
+
+      const subj = el("g");
+      subj.append(personFig(430, 610, 330, { coat: "#b0492f", pants: "#33384a", hair: "#2f241c", scarf: "#e8c86a" }));
+      subj.append(el("path", { d: "M395,392 Q430,378 465,392", stroke: "#ffd9a0", "stroke-width": 3, fill: "none", opacity: .8 })); // rim light
+      L.push({ id: "subj", label: "your friend", d: 2.0, v: 0.05, g: subj, subject: true });
+
+      const fg = el("g");
+      fg.append(el("path", { d: "M0,606 Q300,588 960,610 L960,640 L0,640 Z", fill: "#5f4c28" }));
+      const n = small ? 14 : 42;
+      for (let i = 0; i < n; i++) { const x = (i * 953 / n + (i * 37) % 19); const h = 18 + (i * 29) % 26; fg.append(el("path", { d: `M${x},640 Q${x + 3},${628 - h} ${x + 8},${618 - h}`, stroke: i % 3 ? "#6d5a2e" : "#7c6836", "stroke-width": 3, fill: "none", "stroke-linecap": "round" })); }
+      L.push({ id: "grass", label: "foreground grass", d: 0.9, g: fg });
+      return { layers: L, subjectPt: [430, 420] };
+    }
+  },
+
+  /* ---------------- 2 · ALPINE OVERLOOK ---------------- */
+  peaks: {
+    name: "Alpine Overlook", sub: "depth-of-field drill", ev100: 13.6, icon: "🏔️",
+    subject: { layer: "flowers", label: "wildflowers", d: 1.2, v: 0.02 },
+    focusDefault: 1.2,
+    hist: [{ c: .38, w: .12, a: .8 }, { c: .68, w: .12, a: .9 }, { c: .9, w: .05, a: .6 }],
+    coach: "Foreground flowers, distant peaks — a classic near‑far landscape. Can you get <b>both</b> sharp? (Hint: wide lens, f/8‑ish, focus about 2–3 m in. That's the <b>hyperfocal</b> trick.)",
+    build(defs, uid, small) {
+      const L = [];
+      const sky = el("g");
+      sky.append(el("rect", { x: 0, y: 0, width: 960, height: 640, fill: grad(defs, uid + "ksky", 0, 0, 0, 1, [[0, "#4a7ab5"], [.5, "#8fb4d8"], [1, "#d8e6ee"]]) }));
+      sky.append(cloudPuff(180, 110, 44, "#fff", .85)); sky.append(cloudPuff(640, 70, 34, "#fff", .7)); sky.append(cloudPuff(860, 150, 26, "#fff", .6));
+      L.push({ id: "sky", label: "sky", d: 30000, g: sky });
+
+      const peaks = el("g");
+      peaks.append(el("path", { d: "M-20,430 L150,205 L235,300 L330,165 L455,352 L560,230 L700,120 L805,265 L900,200 L980,330 L980,470 L-20,470 Z", fill: grad(defs, uid + "kpk", 0, 0, 0, 1, [[0, "#c9b6c4"], [.5, "#7e7f96"], [1, "#575a70"]]) }));
+      peaks.append(el("path", { d: "M150,205 L188,258 L165,252 L150,270 L128,246 Z M330,165 L368,224 L342,214 L326,236 L302,212 Z M700,120 L748,188 L716,176 L698,204 L664,178 Z M900,200 L932,246 L912,240 L898,258 L878,240 Z", fill: "#f4f0f2" }));
+      L.push({ id: "peaks", label: "far peaks", d: 3000, g: peaks });
+
+      const ridge = el("g");
+      ridge.append(el("path", { d: "M-20,470 Q180,420 380,452 Q600,486 760,440 Q880,412 980,436 L980,560 L-20,560 Z", fill: "#3f5b41" }));
+      if (!small) for (let i = 0; i < 26; i++) { const x = 30 + i * 36, y = 448 + Math.sin(i * 1.7) * 16; ridge.append(el("path", { d: `M${x},${y} L${x + 5},${y - 14} L${x + 10},${y}`, fill: "#2e4531" })); }
+      ridge.append(personFig(690, 452, 60, { coat: "#c9452c", pants: "#22262e", skin: "#e8b48e" }));
+      L.push({ id: "ridge", label: "ridge & hiker", d: 30, v: 0.1, g: ridge });
+
+      const meadow = el("g");
+      meadow.append(el("path", { d: "M-20,560 Q300,536 620,556 Q820,568 980,548 L980,640 L-20,640 Z", fill: "#55743f" }));
+      const n = small ? 8 : 22;
+      for (let i = 0; i < n; i++) {
+        const x = 20 + (i * 947 / n + (i * 53) % 31), y = 588 + (i * 31) % 42;
+        const c = ["#e9c93e", "#c46bd6", "#e6e2d8", "#e08a3c"][i % 4];
+        meadow.append(el("path", { d: `M${x},${y + 22} Q${x + 2},${y + 8} ${x},${y + 2}`, stroke: "#3f5a30", "stroke-width": 2.4, fill: "none" }));
+        [[0, 0], [-5, -3], [5, -3], [-3, 4], [3, 4]].forEach(([dx, dy]) => meadow.append(el("circle", { cx: x + dx, cy: y + dy, r: 3.4, fill: c })));
+        meadow.append(el("circle", { cx: x, cy: y, r: 2, fill: "#7c5a1e" }));
+      }
+      L.push({ id: "flowers", label: "wildflowers", d: 1.2, v: 0.02, g: meadow, subject: true });
+      return { layers: L, subjectPt: [300, 590] };
+    }
+  },
+
+  /* ---------------- 3 · MOSSY FALLS ---------------- */
+  falls: {
+    name: "Mossy Falls", sub: "shutter-speed lab", ev100: 9.3, icon: "💧",
+    subject: { layer: "water", label: "the waterfall", d: 6, v: 3 },
+    focusDefault: 6,
+    hist: [{ c: .3, w: .14, a: .95 }, { c: .74, w: .08, a: .7 }],
+    coach: "Moving water is the shutter‑speed lab. Fast (1/1000) freezes droplets; slow (1/2 s+) melts it to silk. Too bright for slow? That's what the <b>ND filter</b> in Field Kit is for.",
+    build(defs, uid, small) {
+      const L = [];
+      const back = el("g");
+      back.append(el("rect", { x: 0, y: 0, width: 960, height: 640, fill: grad(defs, uid + "fsky", 0, 0, 0, 1, [[0, "#a8bcae"], [.4, "#5f7a67"], [1, "#33463a"]]) }));
+      back.append(el("path", { d: "M0,90 Q140,30 300,80 L300,640 L0,640 Z", fill: "#2c4034" }));
+      back.append(el("path", { d: "M960,70 Q820,20 640,90 L640,640 L960,640 Z", fill: "#2a3d32" }));
+      back.append(el("rect", { x: 250, y: 0, width: 460, height: 640, fill: "#3c5546", opacity: .5 }));
+      back.append(el("ellipse", { cx: 480, cy: 210, rx: 300, ry: 130, fill: rgrad(defs, uid + "fmist", .5, .5, .5, [[0, "#cfe0d2", .5], [1, "#cfe0d2", 0]]) }));
+      L.push({ id: "cliff", label: "gorge walls", d: 20, g: back });
+
+      const water = el("g");
+      water.append(el("rect", { x: 400, y: 120, width: 160, height: 330, rx: 18, fill: grad(defs, uid + "fwbase", 0, 0, 0, 1, [[0, "#dfeef0"], [1, "#b8d3d6"]]), opacity: .35 }));
+      const crisp = el("g");
+      const nn = small ? 12 : 34;
+      for (let i = 0; i < nn; i++) {
+        const x = 408 + (i * 143 / nn) + (i * 17) % 9, len = 34 + (i * 41) % 60, y = 128 + (i * 67) % 250;
+        crisp.append(el("path", { d: `M${x},${y} q3,${len * .5} 0,${len}`, stroke: "#eef7f8", "stroke-width": 2.6 + i % 3, fill: "none", "stroke-linecap": "round", opacity: .85 }));
+      }
+      if (!small) for (let i = 0; i < 26; i++) crisp.append(el("circle", { cx: 402 + (i * 61) % 158, cy: 400 + (i * 37) % 60, r: 1.6 + i % 3, fill: "#f2fafa", opacity: .9 }));
+      const silky = el("g", { opacity: 0 });
+      const sfilter = el("filter", { id: uid + "silkb", x: "-30%", y: "-30%", width: "160%", height: "160%" });
+      sfilter.append(el("feGaussianBlur", { stdDeviation: "3 9" }));
+      defs.append(sfilter);
+      const sk = el("g", { filter: `url(#${uid}silkb)` });
+      sk.append(el("rect", { x: 402, y: 118, width: 156, height: 336, rx: 20, fill: grad(defs, uid + "fsilk", 0, 0, 0, 1, [[0, "#ffffff"], [.7, "#e8f4f5"], [1, "#d5e8ea"]]), opacity: .95 }));
+      sk.append(el("path", { d: "M402,440 Q480,470 558,440 L600,480 Q480,520 360,480 Z", fill: "#eaf5f6", opacity: .8 }));
+      silky.append(sk);
+      water.append(crisp, silky);
+      const pool = el("g");
+      pool.append(el("path", { d: "M120,470 Q480,430 840,470 L960,640 L0,640 Z", fill: "#39555c" }));
+      const foam = el("g");
+      [[430, 468], [500, 462], [545, 470], [470, 478], [400, 476]].forEach(([x, y], i) => foam.append(el("ellipse", { cx: x, cy: y, rx: 26 - i * 3, ry: 6, fill: "#dcecec", opacity: .55 })));
+      pool.append(foam);
+      water.append(pool);
+      L.push({ id: "water", label: "the waterfall", d: 6, v: 3, g: water, subject: true });
+
+      const fg = el("g");
+      fg.append(el("path", { d: "M-10,560 Q140,528 320,556 L340,640 L-10,640 Z", fill: "#243528" }));
+      fg.append(el("path", { d: "M620,566 Q800,534 970,562 L970,640 L600,640 Z", fill: "#1f2f23" }));
+      fg.append(el("path", { d: "M40,570 Q200,540 350,566", stroke: "#4c6b3f", "stroke-width": 16, fill: "none", "stroke-linecap": "round" }));
+      [[80, 560], [180, 548], [280, 556], [700, 556], [820, 548]].forEach(([x, y], i) => fg.append(el("circle", { cx: x, cy: y, r: 10 + i % 3 * 3, fill: "#557a45" })));
+      L.push({ id: "log", label: "mossy log", d: 1.5, g: fg });
+      return { layers: L, subjectPt: [480, 300], water: { crisp, silky } };
+    }
+  },
+
+  /* ---------------- 4 · BIKE MESSENGER ---------------- */
+  street: {
+    name: "Bike Messenger", sub: "freeze or flow", ev100: 13.0, icon: "🚴",
+    subject: { layer: "rider", label: "the rider", d: 6, v: 5.5 },
+    focusDefault: 6, pan: true,
+    hist: [{ c: .45, w: .16, a: .9 }, { c: .8, w: .07, a: .6 }],
+    coach: "A rider crossing at ~20 km/h. Freezing them needs roughly <b>1/1000 s</b>. Or flip it: turn on <b>Pan with rider</b> in Field Kit, drop to 1/60, and streak the world instead.",
+    build(defs, uid, small) {
+      const L = [];
+      const bg = el("g");
+      bg.append(el("rect", { x: 0, y: 0, width: 960, height: 640, fill: grad(defs, uid + "ssky", 0, 0, 0, 1, [[0, "#8fb7d9"], [1, "#cfdde8"]]) }));
+      [[0, 120, 210, "#7b7f8c"], [190, 60, 240, "#8d92a0"], [410, 140, 200, "#767a88"], [590, 90, 250, "#84899a"], [820, 130, 170, "#7d8290"]].forEach(([x, y, w, c]) => {
+        bg.append(el("rect", { x, y, width: w, height: 420 - y + 120, fill: c }));
+        if (!small) for (let r = 0; r < 5; r++) for (let cx = 0; cx < Math.floor(w / 46); cx++) bg.append(el("rect", { x: x + 14 + cx * 46, y: y + 22 + r * 62, width: 22, height: 30, fill: "#c8d4de", opacity: .5, rx: 2 }));
+      });
+      L.push({ id: "skyline", label: "buildings", d: 40, g: bg });
+
+      const shop = el("g");
+      shop.append(el("rect", { x: 40, y: 320, width: 880, height: 190, fill: "#4d5361" }));
+      shop.append(el("rect", { x: 40, y: 320, width: 880, height: 14, fill: "#3c414d" }));
+      for (let i = 0; i < (small ? 4 : 9); i++) shop.append(el("rect", { x: 70 + i * 98, y: 356, width: 62, height: 118, fill: "#2b303a", rx: 4 }));
+      const awn = el("g");
+      for (let i = 0; i < 11; i++) awn.append(el("path", { d: `M${180 + i * 40},338 L${220 + i * 40},338 L${212 + i * 40},376 L${188 + i * 40},376 Z`, fill: i % 2 ? "#c8503c" : "#e8e4da" }));
+      shop.append(awn);
+      shop.append(el("rect", { x: 405, y: 300, width: 220, height: 34, rx: 6, fill: "#20242c" }));
+      shop.append(el("text", { x: 515, y: 324, "text-anchor": "middle", fill: "#f2d98c", "font-family": "Futura, sans-serif", "font-size": 20, "letter-spacing": 4 }, "FILM & COFFEE"));
+      L.push({ id: "shop", label: "storefront", d: 15, g: shop });
+
+      const road = el("g");
+      road.append(el("rect", { x: 0, y: 510, width: 960, height: 130, fill: "#565b64" }));
+      for (let i = 0; i < 8; i++) road.append(el("rect", { x: 30 + i * 124, y: 545, width: 70, height: 70, fill: "#cfd4da", opacity: .8, transform: `skewX(-18)` }));
+      L.push({ id: "road", label: "crosswalk", d: 6.5, g: road });
+
+      const rider = el("g");
+      const R = el("g", { transform: "translate(470,470) scale(1.15)" });
+      R.append(el("ellipse", { cx: 0, cy: 62, rx: 95, ry: 9, fill: "#000", opacity: .3 }));
+      [[-52, 34], [52, 34]].forEach(([cx, cy]) => { R.append(el("circle", { cx, cy, r: 30, fill: "none", stroke: "#22252b", "stroke-width": 7 })); R.append(el("circle", { cx, cy, r: 3.6, fill: "#22252b" })); });
+      R.append(el("path", { d: "M-52,34 L-14,32 L-30,2 L8,2 M-14,32 L10,0 M52,34 L10,0 L2,34 Z M-30,2 L-38,-6", stroke: "#c8503c", "stroke-width": 5.6, fill: "none", "stroke-linecap": "round" }));
+      R.append(el("path", { d: "M2,34 L-14,32", stroke: "#c8503c", "stroke-width": 5.6 }));
+      R.append(el("path", { d: "M10,0 Q4,-34 -20,-42 L-34,-38 Q-12,-26 -16,-4 Z", fill: "#2e5e8c" })); // torso lean
+      R.append(el("path", { d: "M-20,-42 L-38,-8", stroke: "#2e5e8c", "stroke-width": 7, "stroke-linecap": "round" }));
+      R.append(el("path", { d: "M-2,-2 L-24,26 M-2,-2 L14,22", stroke: "#33384a", "stroke-width": 7, "stroke-linecap": "round" }));
+      R.append(el("circle", { cx: -30, cy: -50, r: 10, fill: "#e8b48e" }));
+      R.append(el("path", { d: "M-40,-52 Q-36,-62 -26,-60 L-20,-52 Z", fill: "#e6c34c" }));
+      R.append(el("path", { d: "M6,-30 L26,-14 L18,4 L-2,-8 Z", fill: "#e6c34c" })); // messenger bag
+      rider.append(R);
+      L.push({ id: "rider", label: "the rider", d: 6, v: 5.5, g: rider, subject: true });
+
+      const fg = el("g");
+      fg.append(el("rect", { x: 60, y: 470, width: 14, height: 170, fill: "#31353d" }));
+      fg.append(el("circle", { cx: 67, cy: 462, r: 17, fill: "#c8503c" }));
+      fg.append(el("rect", { x: 852, y: 430, width: 18, height: 210, fill: "#2c3038" }));
+      L.push({ id: "pole", label: "street furniture", d: 2, g: fg });
+      return { layers: L, subjectPt: [470, 430] };
+    }
+  },
+
+  /* ---------------- 5 · WINDOW SEAT ---------------- */
+  cafe: {
+    name: "Window Seat", sub: "low-light reality check", ev100: 6.0, icon: "☕",
+    subject: { layer: "friend", label: "your friend", d: 1.2, v: 0.12 },
+    focusDefault: 1.2,
+    hist: [{ c: .22, w: .12, a: 1 }, { c: .6, w: .09, a: .5 }, { c: .88, w: .04, a: .35 }],
+    coach: "Indoors is <b>6–7 stops darker</b> than daylight — your eyes lie about that. Keep shutter ≥1/60 for a live human, then see what ISO the kit lens forces… and what the f/1.4 prime rescues.",
+    build(defs, uid, small) {
+      const L = [];
+      const wall = el("g");
+      wall.append(el("rect", { x: 0, y: 0, width: 960, height: 640, fill: grad(defs, uid + "cwall", 0, 0, 0, 1, [[0, "#3a2f28"], [1, "#241c17"]]) }));
+      wall.append(el("rect", { x: 60, y: 120, width: 300, height: 16, fill: "#4a3a2c" }));
+      [[80, 96], [130, 88], [180, 92], [230, 84], [280, 94]].forEach(([x, y], i) => wall.append(el("rect", { x, y, width: 26, height: 120 - y + 16, fill: ["#7a4a34", "#5d6a4a", "#8a6a3a", "#4a5a6a", "#6a4a5a"][i], rx: 3 })));
+      wall.append(el("path", { d: "M700,0 L700,140", stroke: "#1a140f", "stroke-width": 6 }));
+      wall.append(el("path", { d: "M660,140 L740,140 L726,190 L674,190 Z", fill: "#3f332a" }));
+      wall.append(el("ellipse", { cx: 700, cy: 250, rx: 130, ry: 110, fill: rgrad(defs, uid + "clamp", .5, .5, .5, [[0, "#f4c87a", .55], [1, "#f4c87a", 0]]) }));
+      wall.append(el("circle", { cx: 700, cy: 172, r: 16, fill: "#f7d99a" }));
+      wall.append(el("rect", { x: 430, y: 200, width: 150, height: 110, fill: "#1c1712", rx: 6 }));
+      wall.append(el("path", { d: "M445,290 L505,225 L540,265 L565,235 L565,290 Z", fill: "#39506a" }));
+      wall.append(el("circle", { cx: 475, cy: 232, r: 9, fill: "#e8d9a0" }));
+      L.push({ id: "wall", label: "back wall & lamp", d: 5, g: wall });
+
+      const friend = el("g");
+      friend.append(el("path", { d: "M330,640 Q322,420 420,400 Q470,392 520,404 Q600,424 596,640 Z", fill: "#4a5a3c" })); // sweater torso
+      friend.append(el("circle", { cx: 462, cy: 350, r: 56, fill: "#e2ad86" }));
+      friend.append(el("path", { d: "M402,342 Q404,282 468,286 Q532,290 522,348 Q520,310 486,304 Q430,300 402,342 Z", fill: "#4a382a" }));
+      friend.append(el("path", { d: "M436,368 Q444,378 456,374 M486,366 Q494,376 506,370", stroke: "#3a2c20", "stroke-width": 3, fill: "none", "stroke-linecap": "round" }));
+      friend.append(el("path", { d: "M452,398 Q466,408 484,398", stroke: "#b26a54", "stroke-width": 4, fill: "none", "stroke-linecap": "round" }));
+      friend.append(el("path", { d: "M368,640 Q360,520 420,500 L448,520 Q400,560 402,640 Z", fill: "#41503a" })); // arm
+      friend.append(el("path", { d: "M462,286 Q470,270 462,256", stroke: "#4a382a", "stroke-width": 8, "stroke-linecap": "round", fill: "none" }));
+      L.push({ id: "friend", label: "your friend", d: 1.2, v: 0.12, g: friend, subject: true });
+
+      const table = el("g");
+      table.append(el("path", { d: "M0,560 Q480,528 960,560 L960,640 L0,640 Z", fill: "#5a4430" }));
+      table.append(el("ellipse", { cx: 700, cy: 574, rx: 60, ry: 14, fill: "#3f2f20" }));
+      table.append(el("path", { d: "M664,512 L736,512 L728,572 L672,572 Z", fill: "#ddd3c2" }));
+      table.append(el("path", { d: "M736,522 Q760,526 752,548 Q748,560 730,556", fill: "none", stroke: "#ddd3c2", "stroke-width": 7 }));
+      table.append(el("path", { d: "M676,500 q6,-14 0,-24 M700,502 q6,-16 0,-28 M722,500 q6,-14 0,-24", stroke: "#cbb9a2", "stroke-width": 4, fill: "none", opacity: .7, "stroke-linecap": "round" }));
+      L.push({ id: "cup", label: "coffee cup", d: 0.6, g: table });
+
+      const beam = el("g");
+      beam.append(el("path", { d: "M0,0 L340,0 L200,640 L0,640 Z", fill: grad(defs, uid + "cbeam", 0, 0, 1, .3, [[0, "#cfd8e4", .28], [1, "#cfd8e4", 0]]) }));
+      L.push({ id: "beam", label: "window light", d: 4.9, g: beam });
+      return { layers: L, subjectPt: [462, 360] };
+    }
+  },
+
+  /* ---------------- 6 · DESERT SKY ---------------- */
+  astro: {
+    name: "Desert Sky", sub: "the hard mode", ev100: -7.3, icon: "🌌",
+    subject: { layer: "stars", label: "the Milky Way", d: 100000, v: 0 },
+    focusDefault: 9999, stars: true,
+    hist: [{ c: .1, w: .09, a: 1 }, { c: .3, w: .07, a: .4 }],
+    coach: "Almost no light: this is where the exposure triangle gets stretched to its limits. Tripod on, aperture wide open, shutter long — but not <b>so</b> long the stars smear into trails. Grain is the price of the dark.",
+    build(defs, uid, small) {
+      const L = [];
+      const sky = el("g");
+      sky.append(el("rect", { x: 0, y: 0, width: 960, height: 640, fill: grad(defs, uid + "asky", 0, 0, 0, 1, [[0, "#060913"], [.6, "#0b1226"], [1, "#141b33"]]) }));
+      const band = el("g", { transform: "rotate(-24 480 320)" });
+      band.append(el("ellipse", { cx: 480, cy: 300, rx: 560, ry: 150, fill: rgrad(defs, uid + "amw1", .5, .5, .5, [[0, "#8fa3d9", .32], [.6, "#5b6a9e", .16], [1, "#5b6a9e", 0]]) }));
+      band.append(el("ellipse", { cx: 500, cy: 300, rx: 380, ry: 70, fill: rgrad(defs, uid + "amw2", .5, .5, .5, [[0, "#e8ddc8", .4], [.5, "#b8a998", .18], [1, "#b8a998", 0]]) }));
+      band.append(el("ellipse", { cx: 430, cy: 310, rx: 200, ry: 34, fill: rgrad(defs, uid + "amw3", .5, .5, .5, [[0, "#2a2438", .5], [1, "#2a2438", 0]]) }));
+      sky.append(band);
+      const stars = [];
+      const starsG = el("g");
+      const N = small ? 60 : 190;
+      let sd = 7;
+      const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < N; i++) {
+        const x = rnd() * 960, y = rnd() * 500;
+        const inBand = Math.abs((y - (620 - x * .45)) * .8) < 120;
+        if (!inBand && rnd() < .35) continue;
+        const r = rnd() < .06 ? 2.6 : (rnd() < .3 ? 1.7 : 1.05);
+        const ln = el("line", { x1: x, y1: y, x2: x, y2: y, stroke: rnd() < .12 ? "#cfe0ff" : "#f2f0e8", "stroke-width": r * 2, "stroke-linecap": "round", opacity: .5 + rnd() * .5 });
+        starsG.append(ln); stars.push({ x, y, ln });
+      }
+      sky.append(starsG);
+      L.push({ id: "stars", label: "the Milky Way", d: 100000, g: sky, subject: true });
+
+      const land = el("g");
+      land.append(el("path", { d: "M-20,520 L120,516 Q170,430 210,428 Q240,428 250,470 L300,520 L980,522 L980,640 L-20,640 Z", fill: "#0a0d12" }));
+      land.append(el("path", { d: "M600,522 Q640,460 700,452 Q760,446 800,470 Q830,488 840,522 Z", fill: "#0c0f15" }));
+      land.append(el("path", { d: "M690,522 Q700,492 724,488 Q708,506 706,522 Z", fill: "#060810" }));
+      L.push({ id: "mesa", label: "mesa silhouette", d: 60, g: land });
+
+      const camp = el("g");
+      camp.append(el("path", { d: "M120,600 L170,540 L220,600 Z", fill: "#c9803c" }));
+      camp.append(el("path", { d: "M155,600 L170,556 L185,600 Z", fill: "#f4d9a0" }));
+      camp.append(el("ellipse", { cx: 170, cy: 604, rx: 60, ry: 9, fill: rgrad(defs, uid + "atent", .5, .5, .5, [[0, "#f4c87a", .3], [1, "#f4c87a", 0]]) }));
+      L.push({ id: "tent", label: "camp tent", d: 12, g: camp });
+      return { layers: L, subjectPt: [430, 240], stars };
+    }
+  }
+};
+
+/* ---------- scene mounting & per-frame grading ---------- */
+let uidSeq = 0;
+function buildSceneSvg(sceneId, opts) {
+  opts = opts || {};
+  const sc = SCENES[sceneId];
+  const uid = "u" + (++uidSeq) + "_";
+  const svg = el("svg", { class: "scene", viewBox: "0 0 960 640", role: "img", "aria-label": sc.name });
+  const defs = el("defs");
+  svg.append(defs);
+  const built = sc.build(defs, uid, !!opts.small);
+  const handles = { svg, uid, layers: [], water: built.water, stars: built.stars, subjectPt: built.subjectPt, scene: sc };
+  built.layers.forEach((ly, i) => {
+    const f = el("filter", { id: uid + "f" + i, x: "-35%", y: "-35%", width: "170%", height: "170%" });
+    const blur = el("feGaussianBlur", { stdDeviation: "0 0" });
+    f.append(blur); defs.append(f);
+    const wrap = el("g", { filter: `url(#${uid}f${i})` });
+    wrap.append(ly.g);
+    svg.append(wrap);
+    const h = { ...ly, wrap, blur };
+    if (opts.onLayerClick && !opts.small) {
+      wrap.style.cursor = "crosshair";
+      wrap.addEventListener("click", ev => opts.onLayerClick(h, ev));
+    }
+    handles.layers.push(h);
+  });
+  // vignette + grain
+  svg.append(el("rect", { x: 0, y: 0, width: 960, height: 640, fill: rgrad(defs, uid + "vig", .5, .46, .75, [[0, "#000", 0], [.78, "#000", 0], [1, "#000", .32]]), "pointer-events": "none" }));
+  const gf = el("filter", { id: uid + "grain", x: "0%", y: "0%", width: "100%", height: "100%" });
+  gf.append(el("feTurbulence", { type: "fractalNoise", baseFrequency: ".9", numOctaves: "2", seed: "7", stitchTiles: "stitch" }));
+  gf.append(el("feColorMatrix", { type: "saturate", values: "0" }));
+  defs.append(gf);
+  const grain = el("rect", { x: 0, y: 0, width: 960, height: 640, filter: `url(#${uid}grain)`, opacity: 0, "pointer-events": "none" });
+  grain.style.mixBlendMode = "overlay";
+  svg.append(grain);
+  handles.grain = grain;
+  return handles;
+}
+
+/* Apply a full parameter set to a mounted scene (used by live view,
+   filmstrip thumbs and the Learn-tab strips alike). */
+function gradeScene(h, p) {
+  // p: {N,t,ISO,rawOffset, focal, focus, sim, pan, tripodShakePx, es}
+  const sc = h.scene;
+  h.layers.forEach(ly => {
+    const d = ly.d;
+    let sx = 0, sy = 0;
+    const df = defocusPx(p.focal, p.N, p.focus, d);
+    sx = df; sy = df;
+    const v = ly.v || 0;
+    let mv = v ? motionPx(v, d, p.focal, p.t) : 0;
+    if (p.pan) {
+      if (ly.subject) mv *= .12;
+      else { const bgStreak = motionPx(SCENES[state.sceneId]?.subject?.v || 5, sc.subject.d, p.focal, p.t) * .9; mv += bgStreak; }
+    }
+    sx = Math.min(60, sx + mv);
+    if (p.shakePx) { sx = Math.min(60, sx + p.shakePx); sy = Math.min(40, sy + p.shakePx * .8); }
+    ly.blur.setAttribute("stdDeviation", sx.toFixed(2) + " " + sy.toFixed(2));
+  });
+  // water crossfade
+  if (h.water) {
+    const w = smooth(-4.9, -0.4, log2(p.t));
+    h.water.silky.setAttribute("opacity", w.toFixed(2));
+    h.water.crisp ? h.water.crisp.setAttribute("opacity", (1 - w * .92).toFixed(2)) : 0;
+  }
+  // star trails
+  if (h.stars) {
+    const eq = p.focal * CROP;
+    const trail = clamp(0.016 * p.t * eq, 0, 46); // star drift, mildly exaggerated so it reads on screen
+    const px = 200, py = -170;
+    h.stars.forEach(s => {
+      if (trail < 1.2) { s.ln.setAttribute("x2", s.x); s.ln.setAttribute("y2", s.y); }
+      else {
+        const rx = s.x - px, ry = s.y - py, m = Math.hypot(rx, ry) || 1;
+        const dx = -ry / m, dy = rx / m;
+        s.ln.setAttribute("x2", s.x + dx * trail); s.ln.setAttribute("y2", s.y + dy * trail);
+      }
+    });
+  }
+  // global grade: exposure + film sim
+  const sim = SIMS[p.simIdx == null ? state.simIdx : p.simIdx];
+  const off = p.rawOffset;
+  let B = Math.pow(2, clamp(off, -4.6, 4.2));
+  B = Math.pow(B, .8); // display softening
+  let con = sim.css.con, sat = sim.css.sat, bri = sim.css.bri * B;
+  if (off > 2) con *= 1 - Math.min(.4, (off - 2) * .17);       // highlight washout
+  if (off < -2.4) sat *= Math.max(.5, 1 + (off + 2.4) * .12);   // shadows lose colour
+  const parts = [`brightness(${bri.toFixed(3)})`, `saturate(${sat.toFixed(3)})`, `contrast(${con.toFixed(3)})`];
+  if (sim.gray) parts.unshift("grayscale(1)");
+  h.svg.style.filter = parts.join(" ");
+  // grain
+  const iso = p.ISO;
+  const g = clamp(log2(iso / 320) / 5.4, 0, 1);
+  const under = off < -1 ? Math.min(.12, (-1 - off) * .05) : 0;
+  h.grain.setAttribute("opacity", (clamp(g, 0, 1) * .5 + (sim.grain || 0) + under).toFixed(3));
+  return { tint: sim.tint };
+}
+/* ============================================================
+   SHOOT TAB — deck, LCD, meter, DOF bar, filmstrip, coach
+   ============================================================ */
+const Sim = { live: null, ctls: {}, lastCoach: 0, coachTimer: null, firstFocusDone: false };
+
+/* ---------- coach ---------- */
+const COACH_MSGS = {
+  apOpen: "Bigger pupil (smaller f‑number): <b>more light in</b>, thinner slice of sharpness. Watch the green band in the DOF bar shrink.",
+  apClose: "Smaller pupil: less light, <b>deeper</b> sharpness. Landscape shooters live around f/8–f/11.",
+  shFast: "A shorter slice of time — darker frame, but <b>motion freezes</b>.",
+  shSlow: "A longer slice of time — brighter frame, and anything that moves starts to <b>paint</b>. Including your hands.",
+  isoUp: "ISO doesn't add light — it <b>amplifies</b> what you caught. Brightness up, grain up.",
+  isoDown: "ISO down = cleaner file. Whenever light allows, this is free image quality.",
+  comp: "Exposure compensation is you telling the meter: <i>“trust me, aim brighter/darker.”</i> The camera re‑solves around your bias.",
+  ndOn: "ND filter = sunglasses for the lens. Same scene, fewer photons — now slow shutters are possible in daylight.",
+  tripodOn: "Tripod on: handshake eliminated. Any shutter speed is now on the table.",
+  tripodOff: "Handheld again — mind the shake warning. The X‑M5 has no in‑body stabilisation; only OIS lenses help you.",
+  panOn: "Panning: swing the camera <b>with</b> the rider. Their body stays sharp‑ish while the world streaks. Try 1/30–1/60.",
+  esOn: "You're past 1/4000 — that's the <b>electronic shutter</b> region (silent, up to 1/32000, but can skew fast motion).",
+  autoIsoOn: "Auto ISO: you drive the creative dials, the camera floats ISO to keep exposure. Most people leave it on.",
+  autoIsoOff: "Manual ISO: full control. Now *you* remember to change it when the light does."
+};
+function coachSay(html, tag) {
+  const box = $("#coachTxt"); if (!box) return;
+  box.innerHTML = `<span class="ctag">${tag || "coach"}</span>` + html;
+}
+function coachEvent(key, extra) {
+  const now = Date.now();
+  if (now - Sim.lastCoach < 900) return;
+  Sim.lastCoach = now;
+  const msg = COACH_MSGS[key];
+  if (msg) coachSay(msg + (extra || ""), "as you turn the dial");
+}
+
+/* ---------- deck construction ---------- */
+function mkDial(opts) {
+  const face = el("div", { class: "dial-face" });
+  const core = el("div", { class: "dial-core" }, el("div", { class: "val" }), el("div", { class: "sub" }));
+  face.append(el("div", { class: "dial-mark" }), core,
+    el("button", { class: "dial-arrow l", "aria-label": opts.label + " previous", onclick: () => { opts.step(-1); Snd.detent(); } }, "‹"),
+    el("button", { class: "dial-arrow r", "aria-label": opts.label + " next", onclick: () => { opts.step(1); Snd.detent(); } }, "›"));
+  const desc = el("div", { class: "dial-desc" });
+  const root = el("div", { class: "dial" }, face, el("div", { class: "dial-lab" }, opts.label), desc);
+  return {
+    root, update() {
+      const v = opts.get();
+      core.firstChild.textContent = v.big;
+      core.lastChild.textContent = v.small || "";
+      desc.innerHTML = v.desc || "";
+    }
+  };
+}
+function mkStepper(opts) {
+  const range = el("input", { type: "range", min: 0, max: 1, step: 1, "aria-label": opts.label });
+  range.addEventListener("input", () => { opts.set(+range.value); Snd.detent(); });
+  const val = el("span", { class: "ctl-val num" });
+  const tags = el("span");
+  const minus = el("button", { class: "stepbtn", "aria-label": opts.label + " down", onclick: () => { opts.set(opts.idx() - 1); Snd.detent(); } }, "−");
+  const plus = el("button", { class: "stepbtn", "aria-label": opts.label + " up", onclick: () => { opts.set(opts.idx() + 1); Snd.detent(); } }, "+");
+  const ticksEl = el("div", { class: "ticks" });
+  const note = el("div", { class: "ctl-note" });
+  const root = el("div", { class: "ctl" },
+    el("div", { class: "ctl-top" }, el("span", { class: "ctl-name" }, opts.label, tags), val),
+    el("div", { class: "ctl-row" }, minus, range, plus),
+    ticksEl, note);
+  return {
+    root, update() {
+      const st = opts.state();
+      range.max = st.max; range.value = st.idx;
+      val.innerHTML = st.valHtml;
+      tags.innerHTML = st.tag || "";
+      const dis = !!st.disabled;
+      range.disabled = dis; minus.disabled = dis || st.idx <= 0; plus.disabled = dis || st.idx >= st.max;
+      ticksEl.innerHTML = "";
+      (st.ticks || []).forEach(t => ticksEl.append(el("span", null, t)));
+      note.innerHTML = st.note || "";
+      root.style.opacity = dis ? .62 : 1;
+    }
+  };
+}
+function mkToggle(label, get, set, title) {
+  const b = el("button", { class: "tgl", title: title || "", onclick: () => { set(!get()); Snd.detent(); } }, el("span", { class: "sw" }), label);
+  return { root: b, update() { b.classList.toggle("on", !!get()); } };
+}
+
+const FOCUS_STEPS = 140;
+const focusFromIdx = i => i >= FOCUS_STEPS ? 9999 : Math.exp(lerp(Math.log(.35), Math.log(60), i / FOCUS_STEPS));
+const idxFromFocus = d => d >= 200 ? FOCUS_STEPS : Math.round(FOCUS_STEPS * (Math.log(d) - Math.log(.35)) / (Math.log(60) - Math.log(.35)));
+
+function buildDeck() {
+  const deck = $("#deck");
+  const C = Sim.ctls;
+
+  /* top plate: mode + film sim dials */
+  const p1 = el("div", { class: "panel deckpanel" },
+    el("div", { class: "ph" }, el("span", { class: "eyebrow" }, "Top plate"), el("span", { class: "hint" }, "just like the real dials")));
+  C.mode = mkDial({
+    label: "Mode",
+    step: dir => { const i = MODES.findIndex(m => m.id === state.mode); state.mode = MODES[(i + dir + MODES.length) % MODES.length].id; coachSay(MODES.find(m => m.id === state.mode).desc, "mode dial"); render(); },
+    get: () => ({ big: state.mode, small: "PASM", desc: MODES.find(m => m.id === state.mode).desc.split(".")[0] + "." })
+  });
+  C.sim = mkDial({
+    label: "Film sim",
+    step: dir => { state.simIdx = (state.simIdx + dir + SIMS.length) % SIMS.length; coachSay(`<b>${SIMS[state.simIdx].name}</b> — ${SIMS[state.simIdx].note} <i>(This dial is the X‑M5 party trick: colour chemistry, zero exposure change.)</i>`, "film sim dial"); render(); },
+    get: () => ({ big: SIMS[state.simIdx].dial, small: "film", desc: SIMS[state.simIdx].name })
+  });
+  p1.append(el("div", { class: "dials" }, C.mode.root, C.sim.root));
+  deck.append(p1);
+
+  /* exposure triangle */
+  const p2 = el("div", { class: "panel deckpanel" },
+    el("div", { class: "ph" }, el("span", { class: "eyebrow" }, "Exposure triangle"), el("span", { class: "hint" }, "the whole game")));
+  C.ap = mkStepper({
+    label: "Aperture", idx: () => state.apIdx,
+    set: i => { const L = apListFor(lens(), state.focal); const old = state.apIdx; state.apIdx = clamp(i, 0, L.length - 1); coachEvent(state.apIdx < old ? "apOpen" : "apClose"); render(); },
+    state: () => {
+      const res = Sim.res, L = res.apList;
+      return {
+        max: L.length - 1, idx: state.apIdx, disabled: res.apAuto,
+        valHtml: `f/${L[state.apIdx] < 10 ? L[state.apIdx] : Math.round(L[state.apIdx])}${res.clip === "bright" ? ' <small class="blink">MAX</small>' : ""}`,
+        tag: res.apAuto ? '<span class="autotag">SET BY CAMERA</span>' : "",
+        ticks: [`f/${L[0]}`, "· light & blur ·", `f/${L[L.length - 1]}`],
+        note: res.apAuto ? "In " + state.mode + " mode the camera solves this one." : `Depth of field: <b>${fmtDofTotal()}</b> in focus`
+      };
+    }
+  });
+  C.sh = mkStepper({
+    label: "Shutter", idx: () => state.shIdx,
+    set: i => { const old = state.shIdx; state.shIdx = clamp(i, 0, SH_ALL.length - 1); coachEvent(state.shIdx > old ? "shFast" : "shSlow"); if (SH_ALL[state.shIdx].es) coachEvent("esOn"); render(); },
+    state: () => {
+      const res = Sim.res, s = SH_ALL[state.shIdx];
+      return {
+        max: SH_ALL.length - 1, idx: state.shIdx, disabled: res.shAuto,
+        valHtml: `${s.label}${s.es ? ' <small>ES</small>' : ""}${res.clip === "slow" || res.clip === "fast" ? ' <small class="blink">LIMIT</small>' : ""}`,
+        tag: res.shAuto ? '<span class="autotag">SET BY CAMERA</span>' : "",
+        ticks: ['30" · paint', "time →", "1/32000 · freeze"],
+        note: res.shAuto ? "In " + state.mode + " mode the camera solves this one." : shutterNote(res)
+      };
+    }
+  });
+  C.iso = mkStepper({
+    label: "ISO", idx: () => state.isoIdx,
+    set: i => { const old = state.isoIdx; state.isoIdx = clamp(i, 0, ISO_ALL.length - 1); coachEvent(state.isoIdx > old ? "isoUp" : "isoDown"); render(); },
+    state: () => {
+      const res = Sim.res;
+      return {
+        max: ISO_ALL.length - 1, idx: state.isoIdx, disabled: res.isoAuto,
+        valHtml: `${ISO_ALL[state.isoIdx]}${res.clip === "iso" ? ' <small class="blink">LIMIT</small>' : ""}`,
+        tag: res.isoAuto ? '<span class="autotag">AUTO</span>' : "",
+        ticks: ["160 · clean", "sensitivity →", "12800 · gritty"],
+        note: isoNote()
+      };
+    }
+  });
+  const autoIsoTgl = mkToggle("Auto ISO", () => state.autoIso, v => { state.autoIso = v; coachEvent(v ? "autoIsoOn" : "autoIsoOff"); render(); });
+  C.autoIso = autoIsoTgl;
+  C.comp = mkStepper({
+    label: "Exposure comp", idx: () => COMP_ALL.indexOf(state.comp),
+    set: i => { state.comp = COMP_ALL[clamp(i, 0, COMP_ALL.length - 1)]; coachEvent("comp"); render(); },
+    state: () => {
+      const disabled = state.mode === "AUTO" || (state.mode === "M" && !state.autoIso);
+      const v = state.comp;
+      const third = Math.round(v * 3);
+      const lbl = (third === 0) ? "0" : (third > 0 ? "+" : "−") + (Math.abs(third) >= 3 ? Math.floor(Math.abs(third) / 3) : "") + (["", "⅓", "⅔"][Math.abs(third) % 3] || "");
+      return {
+        max: COMP_ALL.length - 1, idx: third + 9, disabled,
+        valHtml: lbl + " <small>EV</small>",
+        tag: disabled ? `<span class="locktag">${state.mode === "AUTO" ? "AUTO DRIVES" : "NO EFFECT IN FULL M"}</span>` : "",
+        ticks: ["−3 · darker", "your bias", "+3 · brighter"],
+        note: disabled && state.mode === "M" ? "In full manual the meter is advice, not action — comp has nothing to push." : ""
+      };
+    }
+  });
+  p2.append(C.ap.root, C.sh.root, C.iso.root, el("div", { style: "margin:-6px 0 12px" }, autoIsoTgl.root), C.comp.root);
+  deck.append(p2);
+
+  /* lens & focus */
+  const p3 = el("div", { class: "panel deckpanel" },
+    el("div", { class: "ph" }, el("span", { class: "eyebrow" }, "Lens & focus"), el("span", { class: "hint" }, "tap the scene to focus")));
+  const lensWrap = el("div", { class: "lens-cards" });
+  LENSES.forEach(Lz => {
+    const b = el("button", { class: "lens-card" + (Lz.id === state.lensId ? " on" : ""), "data-lens": Lz.id, onclick: () => switchLens(Lz.id) },
+      el("span", { class: "lens-glass" }),
+      el("span", null, el("b", null, Lz.name), el("span", null, Lz.blurb)));
+    lensWrap.append(b);
+  });
+  p3.append(lensWrap);
+  C.focal = mkStepper({
+    label: "Focal length", idx: () => state.focal - lens().fmin,
+    set: v => { const L = lens(); const keepN = Sim.res ? Sim.res.N : null; state.focal = clamp(Math.round(L.fmin + v), L.fmin, L.fmax); if (keepN != null) state.apIdx = nearestIdx(apListFor(L, state.focal), keepN); render(); },
+    state: () => {
+      const L = lens();
+      return {
+        max: L.fmax - L.fmin, idx: state.focal - L.fmin, disabled: L.fmin === L.fmax,
+        valHtml: `${state.focal}mm <small>= ${Math.round(state.focal * CROP)}mm full-frame</small>`,
+        ticks: [L.fmin + "mm · wide", L.fmin === L.fmax ? "prime — it doesn't zoom, you do" : "zoom →", L.fmax + "mm · tight"],
+        note: `Widest aperture here: <b>f/${(Math.round(L.apAt(state.focal) * 10) / 10)}</b>${L.id === "kit" ? " — notice it darkens as you zoom in" : ""}`
+      };
+    }
+  });
+  C.focus = mkStepper({
+    label: "Focus distance", idx: () => idxFromFocus(state.focus),
+    set: i => { state.focus = focusFromIdx(clamp(i, 0, FOCUS_STEPS)); render(); },
+    state: () => ({
+      max: FOCUS_STEPS, idx: idxFromFocus(state.focus),
+      valHtml: state.focus >= 200 ? "∞" : fmtM(state.focus),
+      ticks: ["0.35 m", "· where the sharp slab sits ·", "∞"],
+      note: "Or just <b>tap a thing on the screen</b> — same as tap‑to‑focus on the real touchscreen."
+    })
+  });
+  const peakTgl = mkToggle("Focus peaking", () => state.peaking, v => { state.peaking = v; render(); }, "Outlines whatever sits inside the sharp zone — a real X-M5 focus aid");
+  const thirdsTgl = mkToggle("Rule-of-thirds grid", () => state.thirds, v => { state.thirds = v; render(); });
+  p3.append(C.focal.root, C.focus.root, el("div", { class: "tgl-row" }, peakTgl.root, thirdsTgl.root));
+  C.peak = peakTgl; C.thirds = thirdsTgl;
+  deck.append(p3);
+
+  /* field kit */
+  const p4 = el("div", { class: "panel deckpanel" },
+    el("div", { class: "ph" }, el("span", { class: "eyebrow" }, "Field kit"), el("span", { class: "hint" }, "the stuff in the bag")));
+  const tripodTgl = mkToggle("Tripod", () => state.tripod, v => { state.tripod = v; coachEvent(v ? "tripodOn" : "tripodOff"); render(); });
+  C.tripod = tripodTgl;
+  const ndSeg = el("div", { class: "seg", role: "group", "aria-label": "ND filter" });
+  ND_OPTS.forEach(o => ndSeg.append(el("button", { "data-nd": o.v, onclick: () => { state.nd = o.v; if (o.v) coachEvent("ndOn"); Snd.detent(); render(); } }, o.label)));
+  const panTgl = mkToggle("Pan with rider", () => state.pan, v => { state.pan = v; if (v) coachEvent("panOn"); render(); });
+  C.pan = panTgl;
+  p4.append(el("div", { class: "tgl-row", style: "margin-bottom:9px" }, tripodTgl.root, panTgl.root),
+    el("div", { class: "ctl-name", style: "margin-bottom:5px" }, "ND filter (lens sunglasses)"), ndSeg);
+  deck.append(p4);
+
+  /* meter + histogram */
+  const p5 = el("div", { class: "panel deckpanel" },
+    el("div", { class: "ph" }, el("span", { class: "eyebrow" }, "Light meter & histogram"), el("span", { class: "hint" }, "the camera's opinion")));
+  const meterHost = el("div", { id: "meterHost" });
+  const histoHost = el("div", { id: "histoHost", style: "margin-top:8px" });
+  const chips = el("div", { class: "status-chips", id: "statusChips" });
+  p5.append(meterHost, histoHost, chips);
+  deck.append(p5);
+  buildMeter(meterHost); buildHisto(histoHost);
+
+  /* fire */
+  const fire = el("div", { class: "panel deckpanel" });
+  fire.append(el("div", { class: "firing-row" },
+    el("button", { class: "shutterbtn", id: "fireBtn", "aria-label": "Take the shot", onclick: captureShot, title: "Take the shot" }, el("span", { class: "thread" })),
+    el("div", { class: "firing-copy" },
+      el("div", null, el("b", { style: "color:var(--ink)" }, "Take the shot"), " — it lands in your roll under the screen, recipe attached."),
+      el("button", { class: "lnk", onclick: copyRecipe }, "copy current recipe →"))));
+  deck.append(fire);
+
+  /* coach */
+  deck.append(el("div", { class: "coach" },
+    el("div", { class: "cface" }, "🦉"),
+    el("div", { class: "ctxt", id: "coachTxt", "aria-live": "polite" })));
+}
+function shutterNote(res) {
+  const sh = shakeInfo(res);
+  if (state.tripod) return "On the tripod — shake isn't a thing. Go as long as you like.";
+  if (!isFinite(sh.limit)) return "";
+  const lim = SH_ALL[nearestIdx(SH_ALL, sh.limit, s => s.t)].label;
+  return sh.px > 0
+    ? `<b style="color:var(--amber)">Slower than your hands.</b> Handheld limit here ≈ <b>${lim}</b>${lens().ois ? " (OIS already helping)" : " (this lens has no OIS)"} — steady up or tripod.`
+    : `Handheld limit ≈ <b>${lim}</b> with this lens${lens().ois ? " (thanks, OIS)" : ""}. You're inside it.`;
+}
+function isoNote() {
+  const iso = ISO_ALL[state.isoIdx];
+  if (iso <= 400) return "Base region — files stay glassy clean.";
+  if (iso <= 1600) return "Perfectly usable. A whisper of grain at 100%.";
+  if (iso <= 6400) return "Visible grain. Fine for real life — Fuji grain is charming anyway.";
+  return "Emergency gears. A grainy sharp photo beats a clean blurry one.";
+}
+function fmtDofTotal() {
+  const res = Sim.res; if (!res) return "";
+  const d = dofCalc(state.focal, res.N, Math.min(state.focus, 9999));
+  return !isFinite(d.far) ? fmtM(d.near) + " → ∞" : fmtM(d.far - d.near);
+}
+
+/* ---------- meter & histogram ---------- */
+function buildMeter(host) {
+  const svg = el("svg", { id: "meterSvg", viewBox: "0 0 360 52" });
+  const g = el("g");
+  for (let i = -9; i <= 9; i++) {
+    const x = 180 + i * 18;
+    const major = i % 3 === 0;
+    g.append(el("line", { x1: x, y1: 20, x2: x, y2: major ? 34 : 29, stroke: major ? "#9aa1ad" : "#4a4f59", "stroke-width": major ? 1.6 : 1 }));
+    if (major) g.append(el("text", { x, y: 48, "text-anchor": "middle", fill: "#6d737f", "font-size": 10, "font-family": "ui-monospace,Menlo,monospace" }, (i > 0 ? "+" : "") + (i / 3)));
+  }
+  g.append(el("text", { x: 4, y: 14, fill: "#6d737f", "font-size": 9, "font-family": "ui-monospace,Menlo,monospace" }, "DARK"));
+  g.append(el("text", { x: 356, y: 14, "text-anchor": "end", fill: "#6d737f", "font-size": 9, "font-family": "ui-monospace,Menlo,monospace" }, "BRIGHT"));
+  svg.append(g);
+  svg.append(el("path", { id: "meterNeedle", d: "M0,6 L6,16 L-6,16 Z", fill: "#3fd68c" }));
+  svg.append(el("rect", { id: "meterCompMark", x: -2.2, y: 16, width: 4.4, height: 5, fill: "#f2b34c", rx: 1 }));
+  host.append(svg);
+}
+function updMeter(res) {
+  const needle = clamp(res.needle, -3.4, 3.4);
+  const n = $("#meterNeedle");
+  n.setAttribute("transform", `translate(${180 + needle * 54},0)`);
+  const ok = Math.abs(res.needle) <= .36;
+  n.setAttribute("fill", ok ? "#3fd68c" : (Math.abs(res.needle) > 2.6 ? "#f26d5f" : "#e9ebef"));
+  const cm = $("#meterCompMark");
+  const compActive = !(state.mode === "AUTO" || (state.mode === "M" && !state.autoIso));
+  cm.style.display = compActive && Math.abs(state.comp) > .01 ? "" : "none";
+  cm.setAttribute("transform", `translate(${180 + clamp(state.comp, -3, 3) * 54},0)`);
+}
+function buildHisto(host) {
+  const svg = el("svg", { id: "histoSvg", viewBox: "0 0 360 74" });
+  svg.append(el("rect", { x: 0, y: 0, width: 360, height: 60, fill: "#0c0d10", rx: 6 }));
+  const bars = el("g", { id: "histoBars" });
+  svg.append(bars);
+  svg.append(el("line", { x1: 120, y1: 2, x2: 120, y2: 58, stroke: "#2e3138", "stroke-width": 1 }));
+  svg.append(el("line", { x1: 240, y1: 2, x2: 240, y2: 58, stroke: "#2e3138", "stroke-width": 1 }));
+  svg.append(el("text", { x: 4, y: 71, fill: "#6d737f", "font-size": 9, "font-family": "ui-monospace,Menlo,monospace" }, "shadows"));
+  svg.append(el("text", { x: 180, y: 71, "text-anchor": "middle", fill: "#6d737f", "font-size": 9, "font-family": "ui-monospace,Menlo,monospace" }, "mids"));
+  svg.append(el("text", { x: 356, y: 71, "text-anchor": "end", fill: "#6d737f", "font-size": 9, "font-family": "ui-monospace,Menlo,monospace" }, "highlights"));
+  svg.append(el("path", { id: "clipL", d: "M3,6 L13,6 L3,16 Z", fill: "#6fb2f0", style: "display:none" }));
+  svg.append(el("path", { id: "clipR", d: "M357,6 L347,6 L357,16 Z", fill: "#f26d5f", style: "display:none" }));
+  host.append(svg);
+}
+function updHisto(res) {
+  const sc = SCENES[state.sceneId];
+  const B = 44, bars = $("#histoBars");
+  bars.innerHTML = "";
+  let clipL = 0, clipR = 0;
+  const vals = new Array(B).fill(0);
+  const off = clamp(res.rawOffset, -6.5, 6.5) / 11;
+  sc.hist.forEach(pk => {
+    for (let i = 0; i < B; i++) {
+      const c = i / (B - 1);
+      const v = pk.a * Math.exp(-Math.pow(((c - off) - pk.c) / pk.w, 2));
+      vals[i] += v;
+    }
+    const steps = 60;
+    for (let j = 0; j < steps; j++) {
+      const c = j / (steps - 1);
+      const v = pk.a * Math.exp(-Math.pow((c - pk.c) / pk.w, 2));
+      if (c + off < 0) clipL += v; if (c + off > 1) clipR += v;
+    }
+  });
+  const mx = Math.max(...vals, .8);
+  vals.forEach((v, i) => {
+    const h = (v / mx) * 52;
+    if (h < .6) return;
+    bars.append(el("rect", { x: 2 + i * (356 / B), y: 58 - h, width: 356 / B - 1.2, height: h, fill: "#aeb4bf", opacity: .92 }));
+  });
+  $("#clipL").style.display = clipL > 1.2 ? "" : "none";
+  $("#clipR").style.display = clipR > 1.2 ? "" : "none";
+}
+
+/* ---------- DOF bar (homage to the classic top-down DOF view) ---------- */
+const DOF_W = 880, DOF_D0 = 8, DOF_M = 800;
+const dofX = d => 46 + (isFinite(d) ? DOF_M * d / (d + DOF_D0) : DOF_M);
+const dofD = x => { const m = clamp((x - 46) / DOF_M, 0, .992); return DOF_D0 * m / (1 - m); };
+let dofGradDone = false;
+function buildDofBar() {
+  const host = $("#dofHost");
+  const svg = el("svg", { id: "dofSvg", viewBox: `0 0 ${DOF_W} 134` });
+  const defs = el("defs"); svg.append(defs);
+  svg.append(el("rect", { x: 0, y: 0, width: DOF_W, height: 134, fill: "#0e1014", rx: 10 }));
+  svg.append(el("rect", { x: 0, y: 8, width: DOF_W, height: 88, fill: grad(defs, "dofskyg", 0, 0, 0, 1, [[0, "#1d2b42"], [1, "#2a3a52"]]) }));
+  svg.append(el("rect", { x: 0, y: 96, width: DOF_W, height: 24, fill: "#20301f" }));
+  const band = el("rect", { id: "dofBand", x: 100, y: 8, width: 100, height: 112, fill: "rgba(63,214,140,.16)", stroke: "rgba(63,214,140,.75)", "stroke-width": 1.2 });
+  svg.append(band);
+  svg.append(el("text", { id: "dofInf", x: DOF_W - 8, y: 26, "text-anchor": "end", fill: "#3fd68c", "font-size": 14, "font-family": "ui-monospace,Menlo,monospace", style: "display:none" }, "→ ∞ sharp"));
+  const hyp = el("g", { id: "dofHyp" });
+  hyp.append(el("line", { x1: 0, y1: 8, x2: 0, y2: 120, stroke: "#f2b34c", "stroke-width": 1.4, "stroke-dasharray": "4 4" }));
+  hyp.append(el("text", { x: 0, y: 131, fill: "#f2b34c", "font-size": 9.5, "text-anchor": "middle", "font-family": "ui-monospace,Menlo,monospace" }, "H"));
+  svg.append(hyp);
+  const ruler = el("g");
+  [0.5, 1, 2, 3, 5, 8, 12, 20, 35, 60].forEach(d => {
+    const x = dofX(d);
+    ruler.append(el("line", { x1: x, y1: 96, x2: x, y2: 103, stroke: "#5b6472", "stroke-width": 1 }));
+    ruler.append(el("text", { x, y: 115, "text-anchor": "middle", fill: "#8b93a1", "font-size": 9.5, "font-family": "ui-monospace,Menlo,monospace" }, d >= 1 ? d + "m" : ".5"));
+  });
+  ruler.append(el("text", { x: dofX(Infinity), y: 115, "text-anchor": "middle", fill: "#8b93a1", "font-size": 11, "font-family": "ui-monospace,Menlo,monospace" }, "∞"));
+  svg.append(ruler);
+  const ph = el("g", { transform: "translate(16,92)" });
+  ph.append(el("path", { d: "M0,0 L0,-26 M-7,-33 a7,7 0 1,1 14,0 a7,7 0 1,1 -14,0 M0,-22 L10,-16 L16,-19 M0,-14 L-6,0 M0,-14 L6,0", stroke: "#cfd4dc", "stroke-width": 2.6, fill: "none", "stroke-linecap": "round" }));
+  ph.append(el("rect", { x: 11, y: -25, width: 11, height: 8, rx: 2, fill: "#cfd4dc" }));
+  svg.append(ph);
+  const su = el("g", { id: "dofSubj" });
+  su.append(el("path", { d: "M0,0 L0,-24 M-6,-30 a6,6 0 1,1 12,0 a6,6 0 1,1 -12,0 M0,-20 L-8,-10 M0,-20 L8,-10 M0,-10 L-5,0 M0,-10 L5,0", stroke: "#f2f0e8", "stroke-width": 2.4, fill: "none", "stroke-linecap": "round" }));
+  svg.append(su);
+  const fh = el("g", { id: "dofFocusHandle", style: "cursor:ew-resize" });
+  fh.append(el("path", { d: "M0,8 L7,18 L-7,18 Z", fill: "#e9ebef" }));
+  fh.append(el("line", { x1: 0, y1: 12, x2: 0, y2: 96, stroke: "#e9ebef", "stroke-width": 1, "stroke-dasharray": "3 4", opacity: .7 }));
+  svg.append(fh);
+  host.append(svg);
+  const setFromEvent = ev => {
+    const r = svg.getBoundingClientRect();
+    const x = (ev.clientX - r.left) / r.width * DOF_W;
+    let d = dofD(x);
+    if (x >= dofX(90)) d = 9999;
+    state.focus = clamp(d, .35, 9999);
+    render();
+  };
+  let drag = false;
+  svg.addEventListener("pointerdown", ev => { drag = true; setFromEvent(ev); try { svg.setPointerCapture(ev.pointerId); } catch (e) { } });
+  svg.addEventListener("pointermove", ev => drag && setFromEvent(ev));
+  addEventListener("pointerup", () => drag = false);
+}
+function updDofBar(res) {
+  const s = Math.min(state.focus, 9999);
+  const d = dofCalc(state.focal, res.N, s);
+  const x1 = dofX(d.near), x2 = dofX(d.far);
+  const band = $("#dofBand");
+  band.setAttribute("x", x1); band.setAttribute("width", Math.max(2, x2 - x1));
+  $("#dofInf").style.display = isFinite(d.far) ? "none" : "";
+  $("#dofHyp").setAttribute("transform", `translate(${dofX(d.H)},0)`);
+  $("#dofSubj").setAttribute("transform", `translate(${dofX(s)},92)`);
+  $("#dofFocusHandle").setAttribute("transform", `translate(${dofX(s)},0)`);
+  const front = s - d.near;
+  const backReal = isFinite(d.far) ? d.far - s : Infinity;
+  const backCap = isFinite(d.far) ? Math.min(backReal, 60) : Math.max(1, 60 - Math.min(s, 59));
+  const tot = Math.max(.001, front + backCap);
+  $("#dofStats").innerHTML = s >= 9000
+    ? `<span class="fr">Focused at ∞ — sharp from <b>${fmtM(d.near)}</b> onward</span>
+     <span class="hy">Hyperfocal: <b>${fmtM(d.H)}</b></span>
+     <span class="tt">CoC 0.020mm</span>`
+    : `<span class="fr">In front: <b>${fmtM(front)}</b> (${Math.round(front / tot * 100)}%)</span>
+     <span class="bh">Behind: <b>${isFinite(backReal) ? fmtM(backReal) : "∞"}</b> (${Math.round(backCap / tot * 100)}%)</span>
+     <span class="hy">Hyperfocal: <b>${fmtM(d.H)}</b></span>
+     <span class="tt">CoC 0.020mm</span>`;
+  $("#dofNote").innerHTML = !isFinite(d.far)
+    ? `Everything from <b>${fmtM(d.near)}</b> to <b>∞</b> is acceptably sharp. Focusing at the amber <b>H</b> mark (hyperfocal distance) maximises this. Drag the white marker or tap the strip to refocus.`
+    : `The sharp zone runs <b>${fmtM(d.near)} → ${fmtM(d.far)}</b>. Notice it always stretches further <i>behind</i> the focus point than in front. Drag the white marker or tap the strip to refocus.`;
+}
+
+/* ---------- scene mount, OSD, status ---------- */
+function mountScene(id, quiet) {
+  state.sceneId = id;
+  const sc = SCENES[id];
+  state.focus = sc.focusDefault;
+  state.pan = false;
+  const host = $("#sceneHost");
+  host.innerHTML = "";
+  Sim.live = buildSceneSvg(id, {
+    onLayerClick: (ly, ev) => {
+      state.focus = clamp(ly.d, .35, 9999);
+      const r = Sim.live.svg.getBoundingClientRect();
+      placeAf((ev.clientX - r.left) / r.width * 100, (ev.clientY - r.top) / r.height * 100);
+      Snd.detent();
+      coachSay(`Focused on <b>${ly.label}</b> (${ly.d > 5000 ? "∞" : fmtM(Math.min(ly.d, 9999))}). The green DOF band just jumped there — everything inside it is sharp.`, "tap to focus");
+      Sim.firstFocusDone = true; $("#lcdHint").classList.remove("show");
+      render();
+    }
+  });
+  host.append(Sim.live.svg);
+  placeAf(Sim.live.subjectPt[0] / 9.6, Sim.live.subjectPt[1] / 6.4);
+  $$(".scene-tab").forEach(b => b.classList.toggle("on", b.dataset.scene === id));
+  if (!quiet) coachSay(sc.coach, sc.name);
+  if (!Sim.firstFocusDone) { $("#lcdHint").classList.add("show"); setTimeout(() => $("#lcdHint").classList.remove("show"), 4200); }
+  render();
+}
+function placeAf(xPct, yPct) {
+  const af = $("#afBox");
+  af.style.left = `calc(${clamp(xPct, 4, 92)}% - 26px)`;
+  af.style.top = `calc(${clamp(yPct, 6, 88)}% - 20px)`;
+  af.classList.add("show");
+}
+function switchLens(id) {
+  const keepN = Sim.res ? Sim.res.N : 5.6;
+  state.lensId = id;
+  const L = lens();
+  state.focal = clamp(state.focal, L.fmin, L.fmax);
+  state.apIdx = nearestIdx(apListFor(L, state.focal), keepN);
+  $$(".lens-card").forEach(b => b.classList.toggle("on", b.dataset.lens === id));
+  coachSay(`<b>${L.name}</b> mounted. ${L.blurb}`, "lens swap");
+  Snd.click(1400, .05, .04);
+  render();
+}
+function updOSD(res) {
+  $("#osdScene").textContent = SCENES[state.sceneId].icon + " " + SCENES[state.sceneId].name;
+  $("#osdLens").textContent = lens().short + " @ " + state.focal + "mm";
+  const kit = [];
+  if (state.tripod) kit.push("TRIPOD");
+  if (state.nd) kit.push(state.nd === 3 ? "ND8" : "ND1000");
+  if (state.pan) kit.push("PANNING");
+  const k = $("#osdKit"); k.style.display = kit.length ? "" : "none"; k.textContent = kit.join(" · "); k.classList.add("on");
+  const warn = $("#osdWarn");
+  const sh = shakeInfo(res);
+  const w = [];
+  if (sh.px > 0) w.push("⚠ SHAKE");
+  if (SH_ALL[state.shIdx].es) w.push("ES");
+  warn.style.display = w.length ? "" : "none"; warn.textContent = w.join(" · "); warn.style.color = sh.px > 0 ? "#f2b34c" : "#9fe8c3";
+  const bot = $("#osdBot");
+  const v = (lab, val, auto, blink) => `<span class="v"><small>${lab}</small> <b class="${blink ? "blink" : ""}">${val}</b>${auto ? ' <span class="auto-tag">A</span>' : ""}</span>`;
+  bot.innerHTML =
+    `<span class="v"><b style="color:#f2d98c">${state.mode}</b></span>` +
+    v("F", res.N < 10 ? (res.N.toFixed(1).replace(/\.0$/, "")) : Math.round(res.N), res.apAuto, res.clip === "bright" || res.clip === "dark") +
+    v("SS", SH_ALL[state.shIdx].label, res.shAuto, res.clip === "slow" || res.clip === "fast") +
+    v("ISO", res.ISO, res.isoAuto, res.clip === "iso") +
+    v("EV", (res.needle > 0 ? "+" : "") + res.needle.toFixed(1), false, Math.abs(res.needle) > 2.6) +
+    `<span class="v" style="margin-left:auto"><small>FILM</small> <b>${SIMS[state.simIdx].dial}</b></span>`;
+}
+function computeStatus(res) {
+  const sc = SCENES[state.sceneId];
+  const subj = sc.subject;
+  const df = defocusPx(state.focal, res.N, Math.min(state.focus, 9999), subj.d);
+  const mo = motionPx(subj.v, subj.d, state.focal, res.t) * (state.pan ? .12 : 1);
+  const sh = shakeInfo(res);
+  const bgLayer = Sim.live ? Sim.live.layers.filter(l => !l.subject && l.d < 20000).sort((a, b) => b.d - a.d)[0] : null;
+  const bgBlur = bgLayer ? defocusPx(state.focal, res.N, Math.min(state.focus, 9999), bgLayer.d) : 0;
+  const expOK = Math.abs(res.needle) <= .36;
+  return { df, mo, sh: sh.px, bgBlur, expOK, subjSharp: df < 1.5 && mo < 2 && sh.px < 1 };
+}
+function updChips(res) {
+  const st = computeStatus(res);
+  const chips = [];
+  const nd = res.needle;
+  if (Math.abs(nd) <= .36) chips.push(["good", "exposure ✓ where the meter wants it"]);
+  else if (nd > 2.6) chips.push(["bad", `blown out (+${nd.toFixed(1)} EV) — highlights gone`]);
+  else if (nd > .36) chips.push(["warn", `bright by +${nd.toFixed(1)} EV`]);
+  else if (nd < -2.6) chips.push(["bad", `almost black (${nd.toFixed(1)} EV)`]);
+  else chips.push(["warn", `dark by ${nd.toFixed(1)} EV`]);
+  if (st.sh > 0) chips.push(["bad", "camera shake — everything smears"]);
+  if (state.pan && SCENES[state.sceneId].pan && res.t >= 1 / 125 && res.t <= 1 / 20) chips.push(["good", "panned: subject held, world streaking"]);
+  else if (st.mo >= 6) chips.push(["warn", "subject motion: streaks"]);
+  else if (st.mo >= 2) chips.push(["warn", "subject motion: slight smear"]);
+  if (st.df >= 4) chips.push(["warn", "subject outside the sharp zone"]);
+  else if (st.subjSharp) chips.push(["good", "subject tack sharp"]);
+  if (st.bgBlur >= 10) chips.push(["info", "background: creamy"]);
+  else if (st.bgBlur >= 4) chips.push(["info", "background: soft"]);
+  const iso = res.ISO;
+  chips.push([iso <= 800 ? "good" : iso <= 3200 ? "info" : "warn", "grain: " + (iso <= 400 ? "none" : iso <= 1600 ? "subtle" : iso <= 6400 ? "visible" : "gritty")]);
+  $("#statusChips").innerHTML = chips.map(([k, t]) => `<span class="chip ${k}">${t}</span>`).join("");
+  Sim.status = st;
+}
+
+/* ---------- peaking ---------- */
+function updPeaking(res) {
+  const live = Sim.live; if (!live) return;
+  if (live.peekG) { live.peekG.remove(); live.peekG = null; }
+  if (!state.peaking) return;
+  const g = el("g", { "pointer-events": "none" });
+  live.layers.forEach(ly => {
+    const df = defocusPx(state.focal, res.N, Math.min(state.focus, 9999), ly.d);
+    if (df < 1.3 && ly.d < 20000) {
+      try {
+        const b = ly.wrap.getBBox();
+        g.append(el("rect", { x: b.x + 3, y: b.y + 3, width: Math.max(0, Math.min(b.width, 954 - b.x) - 6), height: Math.max(0, Math.min(b.height, 634 - b.y) - 6), fill: "none", stroke: "#ff5a5a", "stroke-width": 2, "stroke-dasharray": "6 5", rx: 6, opacity: .75 }));
+      } catch (e) { }
+    }
+  });
+  live.svg.append(g);
+  live.peekG = g;
+}
+
+/* ---------- capture & filmstrip ---------- */
+function recipeStr(res) {
+  return `f/${res.N < 10 ? res.N.toFixed(1).replace(/\.0$/, "") : Math.round(res.N)} · ${SH_ALL[state.shIdx].label} · ISO ${res.ISO} · ${state.focal}mm · ${SIMS[state.simIdx].name.split(" /")[0].split(" (")[0]}${state.nd ? " · " + (state.nd === 3 ? "ND8" : "ND1000") : ""}${state.tripod ? " · tripod" : ""}`;
+}
+function copyRecipe() {
+  const txt = recipeStr(Sim.res);
+  try { navigator.clipboard.writeText(txt).then(() => toast("Recipe copied: " + txt), () => toast(txt)); }
+  catch (e) { toast(txt); }
+}
+function captureShot() {
+  const res = Sim.res;
+  const bo = $("#blackout");
+  bo.classList.remove("snap"); void bo.offsetWidth; bo.classList.add("snap");
+  Snd.shutter();
+  const st = computeStatus(res);
+  const shot = {
+    sceneId: state.sceneId, params: snapshotParams(res),
+    caption: recipeStr(res),
+    verdict: st.subjSharp && st.expOK ? "✓" : (st.expOK ? "△" : "✕")
+  };
+  state.shots.unshift(shot); state.shots = state.shots.slice(0, 12);
+  renderFilmstrip();
+  if (state.mission) Missions.onCapture(res, st);
+  else {
+    let c;
+    if (st.subjSharp && st.expOK) c = "Keeper. Sharp where it matters, exposed where the meter smiled.";
+    else if (!st.expOK) c = res.needle > 0 ? "Bright — pull exposure down next frame (faster shutter, smaller aperture or lower ISO)." : "Dark — open up, slow down, or push ISO next frame.";
+    else c = "Exposure's fine but something smeared — check the chips under the histogram.";
+    coachSay(c, "shot review");
+  }
+}
+function snapshotParams(res) {
+  return { N: res.N, t: res.t, ISO: res.ISO, rawOffset: res.rawOffset, focal: state.focal, focus: state.focus, simIdx: state.simIdx, pan: state.pan, shakePx: 0, tripod: state.tripod, shLabel: SH_ALL[state.shIdx].label, lensId: state.lensId, mode: state.mode, nd: state.nd, comp: state.comp };
+}
+function renderFilmstrip() {
+  const host = $("#filmstrip");
+  host.innerHTML = "";
+  if (!state.shots.length) { host.append(el("div", { class: "strip-empty" }, "Nothing yet — press the big silver button.")); return; }
+  state.shots.forEach(shot => {
+    const b = el("button", { class: "shot", title: "Load this recipe back onto the camera" });
+    const h = buildSceneSvg(shot.sceneId, { small: true });
+    gradeScene(h, { ...shot.params, shakePx: shot.params.shakeSaved || 0 });
+    b.append(h.svg, el("div", { class: "cap" }, `${shot.verdict} ${shot.caption}`));
+    b.addEventListener("click", () => loadRecipe(shot.sceneId, shot.params, "Recipe reloaded — dials set back to that shot."));
+    host.append(b);
+  });
+}
+function loadRecipe(sceneId, p, msg) {
+  state.lensId = p.lensId || state.lensId;
+  const L = lens();
+  state.focal = clamp(p.focal, L.fmin, L.fmax);
+  state.mode = p.mode || "M";
+  state.autoIso = false;
+  state.apIdx = nearestIdx(apListFor(L, state.focal), p.N);
+  state.shIdx = nearestIdx(SH_ALL, p.t, s => s.t);
+  state.isoIdx = nearestIdx(ISO_ALL, p.ISO);
+  state.simIdx = p.simIdx ?? state.simIdx;
+  state.nd = p.nd || 0; state.tripod = !!p.tripod; state.comp = p.comp || 0;
+  $$(".lens-card").forEach(b => b.classList.toggle("on", b.dataset.lens === state.lensId));
+  mountScene(sceneId, true);
+  state.focus = p.focus;
+  if (msg) toast(msg);
+  render();
+}
+
+/* ---------- master render ---------- */
+function render() {
+  if (!Sim.live) return;
+  const res = solveExposure();
+  Sim.res = res;
+  const sh = shakeInfo(res);
+  const p = snapshotParams(res); p.shakePx = sh.px;
+  const tintInfo = gradeScene(Sim.live, p);
+  $("#tintOv").style.background = tintInfo.tint || "transparent";
+  $("#thirdsOv").classList.toggle("on", state.thirds);
+  Object.values(Sim.ctls).forEach(c => c.update && c.update());
+  $$("#deck .seg button").forEach(b => b.classList.toggle("on", +b.dataset.nd === state.nd));
+  Sim.ctls.pan.root.style.display = SCENES[state.sceneId].pan ? "" : "none";
+  updOSD(res); updMeter(res); updHisto(res); updDofBar(res); updChips(res); updPeaking(res);
+  if (state.mission) Missions.updateHud(res);
+}
+/* ============================================================
+   LEARN TAB — lessons with live demos on the same engine
+   ============================================================ */
+function offsetFor(sceneEv, N, t, ISO, nd) { return log2(ISO / 100) + (sceneEv - (nd || 0)) - log2(N * N / t); }
+function stripDemo(host, sceneId, focal, focusM, variants) {
+  const row = el("div", { class: "stripthumbs" });
+  const ev = SCENES[sceneId].ev100;
+  variants.forEach(v => {
+    const h = buildSceneSvg(sceneId, { small: true });
+    gradeScene(h, { N: v.N, t: v.t, ISO: v.ISO, rawOffset: offsetFor(ev, v.N, v.t, v.ISO, v.nd), focal: v.focal || focal, focus: v.focus || focusM, simIdx: 0, pan: false, shakePx: v.shake || 0, tripod: true });
+    row.append(el("figure", null, h.svg, el("figcaption", { html: v.cap })));
+  });
+  host.append(row);
+}
+function tryBtn(label, fn) { return el("button", { class: "tryit", onclick: fn }, label); }
+function tryRecipe(sceneId, p, note) {
+  return () => {
+    loadRecipe(sceneId, Object.assign({ mode: "M", simIdx: state.simIdx, comp: 0 }, p));
+    switchTab("shoot");
+    if (note) coachSay(note, "loaded from a lesson");
+  };
+}
+
+const FULL_AP = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16];
+const FULL_SH = [{ t: 1 / 4000, l: "1/4000" }, { t: 1 / 2000, l: "1/2000" }, { t: 1 / 1000, l: "1/1000" }, { t: 1 / 500, l: "1/500" }, { t: 1 / 250, l: "1/250" }, { t: 1 / 125, l: "1/125" }, { t: 1 / 60, l: "1/60" }, { t: 1 / 30, l: "1/30" }, { t: 1 / 15, l: "1/15" }, { t: 1 / 8, l: "1/8" }, { t: .25, l: "1/4" }, { t: .5, l: "1/2" }, { t: 1, l: '1"' }];
+const FULL_ISO = [160, 320, 640, 1250, 2500, 5000, 10000];
+
+function stopTrader(host) {
+  const st = { ap: 3, sh: 4, iso: 1, partner: "sh" }; // f/4 · 1/250 · ISO320
+  const read = el("div", { class: "num", style: "font-size:15px;display:flex;gap:16px;flex-wrap:wrap" });
+  const story = el("div", { style: "font-size:12px;color:var(--mut);min-height:38px;margin-top:8px;line-height:1.5" });
+  const mkRow = () => {
+    read.innerHTML = "";
+    [["f/" + FULL_AP[st.ap], "aperture"], [FULL_SH[st.sh].l, "shutter"], ["ISO " + FULL_ISO[st.iso], "iso"]].forEach(([v, k]) => {
+      read.append(el("span", null, el("b", { style: k === "aperture" ? "color:var(--blue)" : (k === st.partner || (st.partner === "sh" && k === "shutter") || (st.partner === "iso" && k === "iso")) && k !== "aperture" ? "color:var(--amber)" : "" }, v)));
+    });
+  };
+  const move = dir => {
+    const na = clamp(st.ap + dir, 0, FULL_AP.length - 1);
+    if (na === st.ap) return;
+    const stops = (st.ap - na); // + = opened up = more light
+    st.ap = na;
+    if (st.partner === "sh") {
+      const ns = clamp(st.sh - stops, 0, FULL_SH.length - 1);
+      story.innerHTML = stops > 0
+        ? `You opened up <b>${stops} stop${Math.abs(stops) > 1 ? "s" : ""}</b> (${stops * 2}× the light). To keep the frame identical, the shutter gives those stops back: <b>${FULL_SH[st.sh].l} → ${FULL_SH[ns].l}</b>. Same brightness — thinner focus.`
+        : `You closed down <b>${-stops} stop${Math.abs(stops) > 1 ? "s" : ""}</b> (light halved ${-stops}×). The shutter must pay it back by staying open longer: <b>${FULL_SH[st.sh].l} → ${FULL_SH[ns].l}</b>. Same brightness — deeper focus, more motion risk.`;
+      st.sh = ns;
+    } else {
+      const ni = clamp(st.iso + stops, 0, FULL_ISO.length - 1);
+      story.innerHTML = stops > 0
+        ? `Opened <b>${stops} stop${Math.abs(stops) > 1 ? "s" : ""}</b> → ISO can drop the same amount: <b>${FULL_ISO[st.iso]} → ${FULL_ISO[ni]}</b>. Same brightness, cleaner file.`
+        : `Closed <b>${-stops} stop${Math.abs(stops) > 1 ? "s" : ""}</b> → ISO must climb to cover it: <b>${FULL_ISO[st.iso]} → ${FULL_ISO[ni]}</b>. Same brightness, more grain.`;
+      st.iso = ni;
+    }
+    mkRow();
+  };
+  const ctr = el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" },
+    el("button", { class: "stepbtn", style: "width:auto;padding:0 10px", onclick: () => move(1) }, "open aperture ◄"),
+    el("button", { class: "stepbtn", style: "width:auto;padding:0 10px", onclick: () => move(-1) }, "► close aperture"),
+    el("span", { style: "font-size:11px;color:var(--faint);margin-left:auto" }, "who pays the bill?"),
+    (() => {
+      const seg = el("div", { class: "seg" });
+      [["sh", "shutter"], ["iso", "ISO"]].forEach(([id, lab]) => {
+        const b = el("button", { onclick: () => { st.partner = id; $$("button", seg).forEach(x => x.classList.toggle("on", x === b)); } }, lab);
+        if (id === "sh") b.classList.add("on");
+        seg.append(b);
+      });
+      return seg;
+    })());
+  host.append(read, el("div", { style: "height:9px" }), ctr, story);
+  mkRow();
+  story.innerHTML = "One <b>stop</b> = double or half the light. Every control speaks this same currency — that's why trades are possible. Nudge the aperture and watch a partner compensate.";
+}
+
+const LESSONS = [
+  {
+    icon: "💡", title: "One photo, three faucets",
+    body: `<p>A photo is just <b>collected light</b>. Three things decide how much you collect — and each one has a side effect. That's the whole game:</p>
+      <ul><li><b>Aperture</b> — how <i>wide</i> the lens opens. Side effect: depth of field.</li>
+      <li><b>Shutter</b> — how <i>long</i> light pours in. Side effect: motion blur.</li>
+      <li><b>ISO</b> — how much the signal is <i>amplified</i>. Side effect: grain.</li></ul>
+      <p>Below: three <b>identical brightnesses</b> of the same street — the light collected is equal, the personality is completely different. This is why "correct exposure" is a creative decision, not one right answer.</p>`,
+    widget(h) { stripDemo(h, "street", 23, 6, [
+      { N: 2.8, t: 1 / 2000, ISO: 200, cap: "f/2.8 · 1/2000 · ISO 200<br>rider frozen, background soft" },
+      { N: 8, t: 1 / 250, ISO: 200, cap: "f/8 · 1/250 · ISO 200<br>the balanced middle" },
+      { N: 16, t: 1 / 60, ISO: 200, cap: "f/16 · 1/60 · ISO 200<br>deep focus, rider streaks" }]); },
+    act: ["Feel it on the street scene", tryRecipe("street", { N: 8, t: 1 / 250, ISO: 200, focal: 23, focus: 6, lensId: "kit" }, "Try re-creating all three frames from the lesson — same brightness, different soul.")]
+  },
+  {
+    icon: "🕳️", title: "Aperture — the pupil",
+    body: `<p>Written as <b>f/number</b> — and it's a fraction, which is why it feels backwards: <b>f/1.4 is a big hole, f/16 is a pinhole</b>. Your eye does this too: pupils dilate in the dark.</p>
+      <ul><li>Each full stop (f/1.4 → 2 → 2.8 → 4 → 5.6 → 8 → 11 → 16) <b>halves</b> the light.</li>
+      <li>Big hole = thin <span class="term" title="the slab of distance that renders acceptably sharp">depth of field</span> → melted backgrounds, dreamy portraits.</li>
+      <li>Small hole = deep field → landscapes sharp front-to-back.</li></ul>
+      <p>Same portrait, four apertures on the 35mm f/1.4 (shutter compensates, so brightness holds still — only the <i>focus slab</i> changes):</p>`,
+    widget(h) { stripDemo(h, "portrait", 35, 2, [
+      { N: 1.4, t: 1 / 4000, ISO: 160, cap: "f/1.4 — background is butter" },
+      { N: 2.8, t: 1 / 1000, ISO: 160, cap: "f/2.8 — subject pops, context hints" },
+      { N: 5.6, t: 1 / 250, ISO: 160, cap: "f/5.6 — kit-lens territory" },
+      { N: 11, t: 1 / 60, ISO: 160, cap: "f/11 — everything reads" }]); },
+    act: ["Open the portrait scene wide", tryRecipe("portrait", { N: 1.4, t: 1 / 4000, ISO: 160, focal: 35, focus: 2, lensId: "prime" }, "You're at f/1.4. Now stop down step by step and watch the treeline reassemble itself.")]
+  },
+  {
+    icon: "⏱️", title: "Shutter — the slice of time",
+    body: `<p>The shutter decides how long the sensor watches. Whatever moves during that window gets <b>painted as a streak</b> — subject, water, or your own shaky hands.</p>
+      <ul><li><b>1/1000+</b> freezes sport and splashes.</li><li><b>1/(2× focal length)</b> is the classic handheld safety line.</li>
+      <li><b>1/4 s and slower</b> turns water to silk and cars to light rivers — tripod country.</li></ul>
+      <p>The waterfall at four shutters (aperture/ISO rebalance each frame — brightness never moves, time does the painting):</p>`,
+    widget(h) { stripDemo(h, "falls", 23, 6, [
+      { N: 2.2, t: 1 / 1000, ISO: 800, cap: "1/1000 · f/2.2 · ISO 800<br>droplets hang in the air" },
+      { N: 4, t: 1 / 60, ISO: 160, cap: "1/60 · f/4 · ISO 160<br>texture starts to slur" },
+      { N: 11, t: 1 / 8, ISO: 160, cap: "1/8 · f/11 · ISO 160<br>tripod time" },
+      { N: 11, t: 1, ISO: 160, nd: 3, cap: '1" · f/11 · ND8<br>full silk' }]); },
+    act: ["Melt the waterfall", tryRecipe("falls", { N: 11, t: 1, ISO: 160, focal: 23, focus: 6, lensId: "kit", tripod: true, nd: 3 }, "Tripod's up, ND8 is on. Now speed the shutter back up and watch the silk crystallise.")]
+  },
+  {
+    icon: "📶", title: "ISO — the volume knob",
+    body: `<p>ISO doesn't let in more light — it <b>turns up what you already caught</b>, noise and all, like cranking a quiet recording. So the real reason to raise ISO is to <i>buy back shutter speed</i> in dim light.</p>
+      <ul><li>X‑M5 base is <b>ISO 160</b>: maximum quality, always the goal when light is plentiful.</li>
+      <li>1600–3200 is everyday-indoors normal. Don't fear it.</li>
+      <li>A grainy sharp photo <b>always</b> beats a clean blurry one.</li></ul>
+      <p>Café light, f/2 on the prime. Watch what each ISO buys in shutter speed — and costs in grain:</p>`,
+    widget(h) { stripDemo(h, "cafe", 35, 1.2, [
+      { N: 2, t: 1 / 50, ISO: 320, cap: "ISO 320 · 1/50<br>clean, but a fidgety human will smear" },
+      { N: 2, t: 1 / 250, ISO: 1600, cap: "ISO 1600 · 1/250<br>the sweet spot" },
+      { N: 2, t: 1 / 1000, ISO: 6400, cap: "ISO 6400 · 1/1000<br>grain visible, motion dead-frozen" },
+      { N: 2, t: 1 / 2000, ISO: 12800, cap: "ISO 12800 · 1/2000<br>gritty emergency gear" }]); },
+    act: ["Sit at the window seat", tryRecipe("cafe", { N: 2, t: 1 / 250, ISO: 1600, focal: 35, focus: 1.2, lensId: "prime" }, "Now switch to the kit lens (f/3.5–5.6) and watch what ISO it takes to keep this shutter. That gap is why fast primes exist.")]
+  },
+  {
+    icon: "🪙", title: "Stops — the currency",
+    body: `<p>One <b>stop = double or half the light</b>. It's the exchange rate that makes the triangle tradeable: open the aperture a stop, and you can shorten the shutter a stop, or drop ISO a stop — the meter won't notice, but the <i>look</i> changes.</p>
+      <p>Full-stop ladders worth half-memorising:</p>
+      <div class="mathbox">f/1.4 · 2 · 2.8 · 4 · 5.6 · 8 · 11 · 16 &nbsp;&nbsp;|&nbsp;&nbsp; 1" · 1/2 · 1/4 … 1/500 · 1/1000 &nbsp;&nbsp;|&nbsp;&nbsp; ISO 160 · 320 · 640 · 1250 · 2500</div>
+      <p>Trade some stops yourself:</p>`,
+    widget(h) { stopTrader(h); },
+    act: ["Test yourself in Mission 7", () => { switchTab("missions"); toast("Scroll to “The Stop Exchange” quiz"); }]
+  },
+  {
+    icon: "🎚️", title: "The meter, comp & the histogram",
+    body: `<p>The needle is <b>the camera's opinion</b> of your brightness: 0 means "average scene, averagely exposed." You're allowed to disagree — that's <b>exposure compensation</b>: snow should meter bright (+1), a moody alley should meter dark (−1). The camera is technically right and creatively clueless.</p>
+      <ul><li><b>Histogram</b>: your tones as a bar chart — shadows left, highlights right.</li>
+      <li>A pile crashing into the <b>right wall</b> = blown highlights, unrecoverable. The little red triangle warns you.</li>
+      <li>Rule of thumb: keep the mountain as far right as it goes <b>without touching the wall</b>.</li></ul>`,
+    widget(h) {
+      const row = el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" });
+      [["meter it dark (−2)", -2], ["meter-perfect (0)", 0], ["meter it bright (+2)", 2]].forEach(([lab, c]) => {
+        row.append(tryBtn(lab, () => { loadRecipe("portrait", { N: 5.6, t: 1 / (250 * Math.pow(2, c)), ISO: 160, focal: 35, focus: 2, lensId: "prime" }); switchTab("shoot"); coachSay(`This is what <b>${c > 0 ? "+" + c : c} EV</b> looks like — check the needle, the histogram shift, and the screen. Now bring it home with any dial you like.`, "meter drill"); }));
+      });
+      h.append(row);
+    },
+    act: null
+  },
+  {
+    icon: "🎛️", title: "AUTO → P → A → S → M",
+    body: `<p>The mode dial is really a <b>responsibility dial</b> — each step hands you one more decision:</p>
+      <ul><li><b>AUTO</b>: camera does all three. Fine, but it can't know if you <i>wanted</i> the blur.</li>
+      <li><b>P</b>rogram: camera picks aperture+shutter; you own ISO, comp, film sim.</li>
+      <li><b>A</b>perture priority: <b>you own depth of field</b>, camera solves shutter. Where most photographers live. Pair with Auto ISO and just… shoot.</li>
+      <li><b>S</b>hutter priority: <b>you own motion</b> — freeze or flow — camera solves aperture. Watch it blink when it runs out of lens.</li>
+      <li><b>M</b>anual: you own everything; the meter becomes advice. With Auto ISO it's secretly a cheat mode: you pick the look, ISO absorbs the light.</li></ul>
+      <p><b>Beginner path that works:</b> week 1 in A + Auto ISO. Week 2, S mode at a waterfall or traffic. Then M with the meter as your co-pilot.</p>`,
+    widget(h) {
+      const row = el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" });
+      row.append(tryBtn("A-mode drill: own the aperture", () => { state.mode = "A"; state.autoIso = true; tryRecipe("portrait", { N: 2, t: 1 / 500, ISO: 160, focal: 35, focus: 2, lensId: "prime", mode: "A" }, "You're in <b>A</b>: turn only the aperture and watch the camera counter every move with shutter (and ISO). That dance is the exposure triangle solving itself.")(); }));
+      row.append(tryBtn("S-mode drill: own the motion", () => { tryRecipe("street", { N: 5.6, t: 1 / 1000, ISO: 400, focal: 35, focus: 6, lensId: "kit", mode: "S" }, "You're in <b>S</b>: sweep the shutter from 1/2000 down to 1/30 and watch the aperture chase it — until it blinks MAX and ISO has to step in.")(); }));
+      h.append(row);
+    },
+    act: null
+  },
+  {
+    icon: "🎯", title: "Focus & the sharp slab",
+    body: `<p>Focus isn't a point — it's a <b>slab of acceptable sharpness</b> around your focus distance (the green band in the DOF bar). Four things thicken or thin it:</p>
+      <ul><li><b>Aperture</b>: smaller hole → thicker slab.</li>
+      <li><b>Focal length</b>: wide lenses → thicker; telephoto → paper-thin.</li>
+      <li><b>Distance</b>: the further your subject, the thicker.</li>
+      <li>It's lopsided: roughly <b>⅓ in front, ⅔ behind</b> (more and more behind as you stop down).</li></ul>
+      <p><b>The hyperfocal trick</b>: at any aperture there's a focus distance (amber <b>H</b> line) where sharpness reaches ∞ while grabbing the most foreground. Landscape shooters focus <i>there</i>, not on the mountains.</p>`,
+    widget(h) {
+      const row = el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" });
+      row.append(tryBtn("Wrong way: focus the peaks at f/4", tryRecipe("peaks", { N: 4, t: 1 / 2000, ISO: 160, focal: 15, focus: 9999, lensId: "kit" }, "Focused at ∞, f/4 — peaks sharp, flowers mush. Check where the green band starts.")));
+      row.append(tryBtn("Hyperfocal way: f/8, focus ~1.6 m", tryRecipe("peaks", { N: 8, t: 1 / 500, ISO: 160, focal: 15, focus: 1.6, lensId: "kit" }, "f/8 at 15mm focused ~1.6 m: the band runs from under a metre to ∞. Flowers AND peaks. That's hyperfocal.")));
+      h.append(row);
+    },
+    act: null
+  },
+  {
+    icon: "🌗", title: "Learn to guess the light",
+    body: `<p>Scenes have surprisingly repeatable light levels (photographers measure them in <b>EV</b>). Learn a few anchors and you can pre-set the camera before it's even out of the bag:</p>
+      <ul>
+      <li><b>EV 15–16</b> — full sun. The old <i>Sunny 16 rule</i>: f/16, shutter = 1/ISO.</li>
+      <li><b>EV 13–14</b> — bright overcast / alpine morning (our Overlook).</li>
+      <li><b>EV 12</b> — golden hour (our Portrait).</li>
+      <li><b>EV 9–10</b> — shaded gorge, heavy forest (our Falls). </li>
+      <li><b>EV 5–7</b> — homes and cafés at night (our Window Seat). ~7 stops below daylight!</li>
+      <li><b>EV −6 to −9</b> — moonless starry sky (our Desert Sky). Every trick in the book, all at once.</li></ul>
+      <p>This is the pattern-matching muscle the Gallery tab trains: see a photo → guess the light → guess the settings.</p>
+      <details class="under"><summary>the maths, if you want it</summary>
+      Exposure lives on one line: <span class="num">log₂(N²/t) = EV + log₂(ISO/100)</span>. Every dial just moves a term. The meter needle is the difference between the two sides. That's the whole machine.</details>`,
+    widget: null,
+    act: ["Go pattern-match in the Gallery", () => switchTab("gallery")]
+  }
+];
+function buildLearn() {
+  const grid = $("#learnGrid");
+  LESSONS.forEach((ls, i) => {
+    const card = el("div", { class: "panel learn-card" });
+    card.append(el("div", { class: "lc-head" },
+      el("div", { class: "lc-ic" }, ls.icon),
+      el("div", null, el("div", { class: "eyebrow" }, "Lesson " + (i + 1)), el("h3", null, ls.title))));
+    card.append(el("div", { html: ls.body }));
+    if (ls.widget) { const w = el("div", { class: "widgetframe" }); ls.widget(w); card.append(w); }
+    if (ls.act) card.append(el("div", { style: "margin-top:4px" }, tryBtn(ls.act[0] + " →", ls.act[1])));
+    grid.append(card);
+  });
+}
+/* ============================================================
+   GALLERY — stylised study frames + the recipe that made them
+   ============================================================ */
+function gsvg() { return el("svg", { viewBox: "0 0 900 600", role: "img" }); }
+const GALLERY = [
+  {
+    title: "Last Light on the Ridge", vibe: "alpine · telephoto",
+    exif: ["300mm (450mm eq)", "f/8", "1/500", "ISO 200", "Velvia"],
+    why: [
+      ["<b>300mm tele</b> stacks the ridgelines into flat layers — that “walls of mountain” look is compression, not luck."],
+      ["<b>f/8</b>: everything's far away, so even f/8 keeps peak and climber sharp while the lens is at its crispest."],
+      ["<b>1/500</b>: at 450mm-equivalent, handshake magnifies — fast shutter is about <i>your</i> stability, not the climber's speed."]],
+    pattern: "Far subject + long lens → aperture relaxes, shutter tightens.",
+    tryIt: ["peaks", { N: 8, t: 1 / 500, ISO: 200, focal: 300, focus: 30, lensId: "tele", simIdx: 1 }, "Tele mounted at 300mm. Notice how thin the DOF band is even at f/8 — distance is saving you."],
+    art(s) {
+      const d = el("defs"); s.append(d);
+      s.append(el("rect", { x: 0, y: 0, width: 900, height: 600, fill: grad(d, "g1s", 0, 0, 0, 1, [[0, "#2a2f4e"], [.5, "#8a5a7a"], [.8, "#e8955c"], [1, "#f4c27a"]]) }));
+      s.append(el("path", { d: "M0,410 L170,300 L300,380 L470,240 L620,360 L760,290 L900,370 L900,600 L0,600 Z", fill: "#3a3450", opacity: .85 }));
+      s.append(el("path", { d: "M0,470 L220,360 L420,450 L640,340 L900,460 L900,600 L0,600 Z", fill: "#2b2740" }));
+      s.append(el("path", { d: "M0,540 L260,440 L520,520 L780,430 L900,480 L900,600 L0,600 Z", fill: "#1d1a2e" }));
+      s.append(el("path", { d: "M470,240 L520,282 L492,272 L470,292 L448,270 Z", fill: "#f4d9b0", opacity: .9 }));
+      const cl = el("g", { transform: "translate(560,438) scale(.55)" });
+      cl.append(el("path", { d: "M0,0 L0,-26 M-8,-33 a8,8 0 1,1 16,0 a8,8 0 1,1 -16,0 M0,-20 L-12,-6 M0,-20 L12,-8 M0,0 L-9,16 M0,0 L9,16 M12,-8 L14,8", stroke: "#0d0b16", "stroke-width": 5, fill: "none", "stroke-linecap": "round" }));
+      s.append(cl);
+      s.append(el("circle", { cx: 690, cy: 130, r: 40, fill: "#f7e3b4", opacity: .9 }));
+      s.append(el("circle", { cx: 690, cy: 130, r: 90, fill: rgrad(d, "g1sun", .5, .5, .5, [[0, "#f7e3b4", .5], [1, "#f7e3b4", 0]]) }));
+    }
+  },
+  {
+    title: "Milk & Moss", vibe: "long exposure · pnw",
+    exif: ["18mm", "f/11", '1.0"', "ISO 160", "ND8 + tripod", "ASTIA"],
+    why: [
+      ["A <b>full second</b> of shutter is what turns falling water into fabric — no editing involved, just time."],
+      ["Mid-day gorge light is still too bright for 1″, so an <b>ND8</b> eats 3 stops; <b>f/11 + ISO 160</b> squeeze out the rest."],
+      ["<b>Tripod non-negotiable</b>: the water should blur because it moved — nothing else did."]],
+    pattern: "Want motion silk in daylight? Lowest ISO → smallest sane aperture → ND for the remainder.",
+    tryIt: ["falls", { N: 11, t: 1, ISO: 160, focal: 18, focus: 6, lensId: "kit", tripod: true, nd: 3, simIdx: 2 }, "The exact recipe. Pop the ND off in Field Kit and watch the meter scream."],
+    art(s) {
+      const d = el("defs"); s.append(d);
+      s.append(el("rect", { x: 0, y: 0, width: 900, height: 600, fill: grad(d, "g2s", 0, 0, 0, 1, [[0, "#9fb8a4"], [.4, "#54755c"], [1, "#233529"]]) }));
+      s.append(el("path", { d: "M0,60 Q120,10 260,70 L280,600 L0,600 Z", fill: "#1e3126" }));
+      s.append(el("path", { d: "M900,40 Q760,0 620,60 L640,600 L900,600 Z", fill: "#1b2d22" }));
+      const f = el("filter", { id: "g2b", x: "-20%", y: "-20%", width: "140%", height: "140%" }); f.append(el("feGaussianBlur", { stdDeviation: "4 10" })); d.append(f);
+      const w = el("g", { filter: "url(#g2b)" });
+      w.append(el("rect", { x: 360, y: 60, width: 180, height: 360, rx: 24, fill: grad(d, "g2w", 0, 0, 0, 1, [[0, "#ffffff"], [1, "#cfe4e2"]]), opacity: .96 }));
+      w.append(el("path", { d: "M360,420 Q450,460 540,420 L620,480 Q450,540 280,480 Z", fill: "#e8f2f0", opacity: .85 }));
+      s.append(w);
+      s.append(el("path", { d: "M0,500 Q450,440 900,500 L900,600 L0,600 Z", fill: "#2c443a" }));
+      [[140, 500, 26], [240, 486, 18], [700, 492, 22], [810, 505, 16]].forEach(([x, y, r]) => s.append(el("circle", { cx: x, cy: y, r, fill: "#4c6b48" })));
+      s.append(el("ellipse", { cx: 450, cy: 250, rx: 260, ry: 120, fill: rgrad(d, "g2m", .5, .5, .5, [[0, "#dcebe4", .35], [1, "#dcebe4", 0]]) }));
+    }
+  },
+  {
+    title: "The Barrel", vibe: "surf · action",
+    exif: ["300mm (450mm eq)", "f/5.6", "1/2000", "ISO 640", "PROVIA"],
+    why: [
+      ["<b>1/2000</b> is the star: spray droplets hang mid-air. Water in sport moves faster than the athlete."],
+      ["<b>f/5.6</b> is simply the widest this tele offers — at 450mm-eq it still melts the swell behind."],
+      ["<b>ISO 640</b> in full sun? That's the tax for 1/2000 at f/5.6. Cheap. Motion beats noise — pay it happily."]],
+    pattern: "Action first: lock the shutter fast, open the aperture, let ISO settle the bill.",
+    tryIt: ["street", { N: 5.6, t: 1 / 2000, ISO: 640, focal: 45, focus: 6, lensId: "kit", mode: "S" }, "No surf in the sim (yet) — the bike messenger is your training wave. S mode, 1/2000: freeze them."],
+    art(s) {
+      const d = el("defs"); s.append(d);
+      s.append(el("rect", { x: 0, y: 0, width: 900, height: 600, fill: grad(d, "g3s", 0, 0, 0, 1, [[0, "#bfe0e8"], [.5, "#7fc0d2"], [1, "#2a7a96"]]) }));
+      s.append(el("path", { d: "M900,110 Q640,90 480,210 Q360,300 380,420 Q390,470 460,500 Q380,520 260,480 Q80,410 60,300 L0,340 L0,600 L900,600 L900,110 Z", fill: grad(d, "g3w", 0, 0, 1, 1, [[0, "#0e5570"], [.6, "#1a7a99"], [1, "#0b3c52"]]) }));
+      s.append(el("path", { d: "M480,210 Q380,290 390,400 Q400,460 460,494 Q420,420 440,330 Q455,255 520,215 Z", fill: "#e8f6f8", opacity: .5 }));
+      for (let i = 0; i < 26; i++) { const a = i / 26 * 2.2 + .4; s.append(el("circle", { cx: 460 + Math.cos(a) * (150 + (i * 13) % 60), cy: 260 - Math.sin(a) * (90 + (i * 7) % 40), r: 2 + (i % 4), fill: "#f2fbfc", opacity: .85 })); }
+      const su = el("g", { transform: "translate(470,392) rotate(-10)" });
+      su.append(el("path", { d: "M-34,18 L34,10 L40,16 L-38,26 Z", fill: "#f2d94c" }));
+      su.append(el("path", { d: "M-6,14 L-2,-14 M-2,-14 L-14,-26 M-2,-14 L12,-22 M-6,14 L-16,4 M-6,14 L6,6", stroke: "#10222c", "stroke-width": 6, fill: "none", "stroke-linecap": "round" }));
+      su.append(el("circle", { cx: -2, cy: -32, r: 7.5, fill: "#10222c" }));
+      s.append(su);
+      s.append(el("path", { d: "M0,560 Q450,530 900,560 L900,600 L0,600 Z", fill: "#0b3c52" }));
+    }
+  },
+  {
+    title: "Highway to the Core", vibe: "astro · honest kit-lens",
+    exif: ["15mm (22.5mm eq)", "f/3.5", '20"', "ISO 6400", "tripod", "PROVIA"],
+    why: [
+      ["<b>20 seconds</b> is about the longest before stars visibly trail at this width — longer buys light but smears the sky."],
+      ["<b>f/3.5 wide open</b>: astro forgives soft corners; it never forgives darkness. Every photon counts."],
+      ["<b>ISO 6400</b> looks scary and is simply the truth of night. The grain is real; so is the Milky Way. (A fast wide prime is the classic first astro upgrade.)"]],
+    pattern: "Stars: widest lens, widest aperture, ~15–20 s, ISO high, tripod, and focus at ∞.",
+    tryIt: ["astro", { N: 3.5, t: 20, ISO: 6400, focal: 15, focus: 9999, lensId: "kit", tripod: true }, "The kit-lens astro recipe. Now try 30″+ and watch the stars start to skate."],
+    art(s) {
+      const d = el("defs"); s.append(d);
+      s.append(el("rect", { x: 0, y: 0, width: 900, height: 600, fill: grad(d, "g4s", 0, 0, 0, 1, [[0, "#05070f"], [.7, "#0b1226"], [1, "#131b33"]]) }));
+      const band = el("g", { transform: "rotate(-32 450 300)" });
+      band.append(el("ellipse", { cx: 450, cy: 280, rx: 520, ry: 130, fill: rgrad(d, "g4m1", .5, .5, .5, [[0, "#93a6d8", .35], [1, "#93a6d8", 0]]) }));
+      band.append(el("ellipse", { cx: 470, cy: 280, rx: 340, ry: 60, fill: rgrad(d, "g4m2", .5, .5, .5, [[0, "#eadfc9", .45], [1, "#eadfc9", 0]]) }));
+      band.append(el("ellipse", { cx: 420, cy: 290, rx: 180, ry: 28, fill: rgrad(d, "g4m3", .5, .5, .5, [[0, "#231d33", .6], [1, "#231d33", 0]]) }));
+      s.append(band);
+      let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 130; i++) s.append(el("circle", { cx: rnd() * 900, cy: rnd() * 430, r: rnd() < .08 ? 2.2 : 1.1, fill: "#f2f0e6", opacity: .4 + rnd() * .6 }));
+      s.append(el("path", { d: "M0,470 L900,470 L900,600 L0,600 Z", fill: "#0a0c11" }));
+      s.append(el("path", { d: "M380,600 L430,470 L470,470 L520,600 Z", fill: "#151a24" }));
+      s.append(el("path", { d: "M430,470 L470,470 L468,600 L432,600 Z", fill: "#c9b98a", opacity: .16 }));
+      s.append(el("path", { d: "M448,500 L452,500 M446,540 L454,540 M444,580 L456,580", stroke: "#e8d9a8", "stroke-width": 5, opacity: .5 }));
+    }
+  },
+  {
+    title: "Backlit, Golden", vibe: "portrait · rim light",
+    exif: ["35mm (53mm eq)", "f/1.4", "1/1000", "ISO 160", "+⅔ comp", "ASTIA"],
+    why: [
+      ["Shooting <b>into</b> the sun rims the hair with gold and flattens harsh shadows — meter panics, you don't: <b>+⅔ comp</b> keeps the face from going murky."],
+      ["<b>f/1.4</b> melts a busy field into colour wash. This shot is <i>impossible</i> on the kit zoom — this is why the ~$200 fast prime is legendary."],
+      ["Sun's low but bright: <b>1/1000 at ISO 160</b> soaks up all that light the huge aperture lets in."]],
+    pattern: "Backlit portrait: open wide, add + comp, put the sun behind the head.",
+    tryIt: ["portrait", { N: 1.4, t: 1 / 1000, ISO: 160, focal: 35, focus: 2, lensId: "prime", comp: .667, mode: "M", simIdx: 2 }, "f/1.4 into the sun. Tap the trees to feel how thin your focus slab is — then tap back to the face."],
+    art(s) {
+      const d = el("defs"); s.append(d);
+      s.append(el("rect", { x: 0, y: 0, width: 900, height: 600, fill: grad(d, "g5s", 0, 0, 0, 1, [[0, "#e8b87a"], [.5, "#f2cf90"], [1, "#c98d4e"]]) }));
+      s.append(el("circle", { cx: 620, cy: 210, r: 150, fill: rgrad(d, "g5sun", .5, .5, .5, [[0, "#fff4d8", .95], [1, "#fff4d8", 0]]) }));
+      [[100, 470, 90], [230, 480, 120], [720, 470, 100], [840, 485, 80]].forEach(([x, y, r], i) => s.append(el("circle", { cx: x, cy: y - r * .4, r, fill: "#b0793e", opacity: .35 - i * .03 })));
+      s.append(el("rect", { x: 0, y: 470, width: 900, height: 130, fill: "#a06c38", opacity: .5 }));
+      const p = el("g", { transform: "translate(400,560) scale(3.2)" });
+      p.append(el("path", { d: "M-9,-72 Q-11,-40 -7,-36 L7,-36 Q11,-40 9,-72 Q0,-78 -9,-72 Z", fill: "#5a3a2e" }));
+      p.append(el("circle", { cx: 0, cy: -84, r: 9.5, fill: "#7a4a34" }));
+      p.append(el("path", { d: "M-10,-86 Q-9,-97 0,-97 Q9,-97 10,-86 Q10,-76 6,-72 Q8,-84 0,-88 Q-8,-84 -6,-72 Q-10,-76 -10,-86 Z", fill: "#2e2018" }));
+      p.append(el("path", { d: "M-10.5,-90 Q0,-99 10.5,-90", stroke: "#ffd98f", "stroke-width": 2.4, fill: "none" }));
+      p.append(el("path", { d: "M-9,-73 Q0,-79 9,-73", stroke: "#ffd98f", "stroke-width": 1.8, fill: "none", opacity: .8 }));
+      s.append(p);
+      [[180, 150, 26, .5], [300, 260, 14, .4], [760, 330, 20, .35]].forEach(([x, y, r, o]) => s.append(el("circle", { cx: x, cy: y, r, fill: "#fff", opacity: o * .35 })));
+    }
+  },
+  {
+    title: "Ghost Forest", vibe: "fog · minimal",
+    exif: ["45mm (68mm eq)", "f/4", "1/125", "ISO 640", "ETERNA"],
+    why: [
+      ["Fog does the composition for you — it <b>erases clutter with distance</b>. A slight tele (45mm+) stacks the fade-out into layers."],
+      ["<b>f/4</b>: fog kills contrast anyway; you don't need f/11 depth when the air itself paints the far trees soft."],
+      ["Flat grey days are <i>dimmer than they look</i>: <b>ISO 640</b> holds a safe 1/125 handheld. ETERNA leans into the mood instead of fighting it."]],
+    pattern: "Fog & mist: telephoto, modest aperture, mind your ISO, embrace low contrast.",
+    tryIt: ["peaks", { N: 4, t: 1 / 125, ISO: 640, focal: 45, focus: 30, lensId: "kit", simIdx: 7 }, "ETERNA on, 45mm. Squint and pretend the clouds rolled in — then reshoot the ridge."],
+    art(s) {
+      const d = el("defs"); s.append(d);
+      s.append(el("rect", { x: 0, y: 0, width: 900, height: 600, fill: grad(d, "g6s", 0, 0, 0, 1, [[0, "#c3ccc9"], [1, "#8d9a96"]]) }));
+      const tree = (x, h, c, o) => { const g = el("g", { opacity: o }); for (let i = 0; i < 4; i++) g.append(el("path", { d: `M${x - 34 + i * 6},${600 - i * h * .22} L${x},${600 - h + i * 8} L${x + 34 - i * 6},${600 - i * h * .22} Z`, fill: c, opacity: .8 - i * .12 })); return g; };
+      [[80, 200, .3], [200, 300, .35], [330, 240, .3], [700, 280, .32], [830, 210, .28]].forEach(([x, h, o]) => s.append(tree(x, h, "#5d6f68", o)));
+      [[140, 340, .55], [460, 420, .6], [600, 360, .55], [780, 400, .58]].forEach(([x, h, o]) => s.append(tree(x, h, "#3f524b", o)));
+      [[280, 480, .95], [520, 520, 1]].forEach(([x, h, o]) => s.append(tree(x, h, "#243430", o)));
+      s.append(el("rect", { x: 0, y: 0, width: 900, height: 600, fill: rgrad(d, "g6f", .5, .3, .8, [[0, "#c3ccc9", 0], [1, "#c3ccc9", .5]]) }));
+    }
+  },
+  {
+    title: "City Threads", vibe: "light trails · blue hour",
+    exif: ["15mm (22.5mm eq)", "f/11", '15"', "ISO 160", "tripod", "CLASSIC CHROME"],
+    why: [
+      ["<b>15 seconds</b>: cars stop being cars and become rivers of their own headlights. The street composes itself."],
+      ["<b>f/11</b> does double duty — deep focus <i>and</i> it turns each streetlamp into a starburst (small apertures do that)."],
+      ["Blue hour, not black night: ten minutes after sunset the sky still holds colour to balance the sodium glow."]],
+    pattern: "Trails: tripod, base ISO, small aperture, then let seconds do the drawing.",
+    tryIt: ["street", { N: 13, t: 15, ISO: 160, focal: 15, focus: 6, lensId: "kit", tripod: true, nd: 10, simIdx: 3 }, "Same maths, daylight workaround: an ND1000 makes 15″ possible even at noon. At real blue hour you'd drop the ND."],
+    art(s) {
+      const d = el("defs"); s.append(d);
+      s.append(el("rect", { x: 0, y: 0, width: 900, height: 600, fill: grad(d, "g7s", 0, 0, 0, 1, [[0, "#16264a"], [.55, "#233a66"], [1, "#0e1524"]]) }));
+      [[40, 140, 180], [250, 90, 210], [500, 150, 170], [710, 110, 190]].forEach(([x, y, w]) => {
+        s.append(el("rect", { x, y, width: w, height: 460 - y, fill: "#131c30" }));
+        for (let r = 0; r < 6; r++) for (let c = 0; c < Math.floor(w / 40); c++) if ((r * 7 + c * 3) % 4) s.append(el("rect", { x: x + 10 + c * 40, y: y + 16 + r * 52, width: 16, height: 22, fill: "#f2cf7a", opacity: .25 + ((r + c) % 3) * .22 }));
+      });
+      s.append(el("path", { d: "M0,600 L340,460 L560,460 L900,600 Z", fill: "#0c1220" }));
+      const trail = (x0, c, wgt, off) => s.append(el("path", { d: `M${x0},600 Q450,${470 + off} ${450 + (x0 - 450) * .12},462`, stroke: c, "stroke-width": wgt, fill: "none", opacity: .85, "stroke-linecap": "round" }));
+      trail(180, "#ff5f4c", 10, 6); trail(240, "#ff8a5c", 6, 2); trail(660, "#ffe9ae", 11, 10); trail(730, "#fff4d0", 6, 4);
+      [[120, 452], [340, 448], [590, 450], [820, 446]].forEach(([x, y]) => {
+        s.append(el("circle", { cx: x, cy: y, r: 4, fill: "#fff2c4" }));
+        s.append(el("path", { d: `M${x - 14},${y} L${x + 14},${y} M${x},${y - 14} L${x},${y + 14} M${x - 9},${y - 9} L${x + 9},${y + 9} M${x - 9},${y + 9} L${x + 9},${y - 9}`, stroke: "#fff2c4", "stroke-width": 1.4, opacity: .8 }));
+      });
+    }
+  },
+  {
+    title: "Green Curtain", vibe: "aurora · patience",
+    exif: ["15mm (22.5mm eq)", "f/3.5", '6"', "ISO 3200", "tripod", "PROVIA"],
+    why: [
+      ["Aurora is <b>brighter and faster</b> than the Milky Way — 4–8 s keeps the curtain's shape; 20 s smears it to green soup."],
+      ["Wide open <b>f/3.5</b>, <b>ISO 3200</b>: the usual night duet. The cabin's window light gives scale and warmth against all that green."],
+      ["Focus at <b>∞ before dark</b> and tape the ring — autofocus is useless at night. (Real trick, learn it early.)"]],
+    pattern: "Aurora: like astro but shorter — the sky is literally moving.",
+    tryIt: ["astro", { N: 3.5, t: 6, ISO: 6400, focal: 15, focus: 9999, lensId: "kit", tripod: true }, "6″ at ISO 6400 — still dark for the Milky Way, because aurora nights are genuinely brighter than starlight. Feel that difference on the meter."],
+    art(s) {
+      const d = el("defs"); s.append(d);
+      s.append(el("rect", { x: 0, y: 0, width: 900, height: 600, fill: grad(d, "g8s", 0, 0, 0, 1, [[0, "#04070d"], [.6, "#0a1420"], [1, "#101c2a"]]) }));
+      [[180, .5], [320, .8], [480, .65], [640, .9], [780, .55]].forEach(([x, o], i) => {
+        s.append(el("path", { d: `M${x},40 Q${x + 40},200 ${x - 30},420 L${x + 60},420 Q${x + 110},200 ${x + 70},40 Z`, fill: grad(d, "g8a" + i, 0, 0, 0, 1, [[0, "#4ef0a8", 0], [.4, "#4ef0a8", .38 * o], [.8, "#37c98a", .18 * o], [1, "#37c98a", 0]]) }));
+      });
+      let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 90; i++) s.append(el("circle", { cx: rnd() * 900, cy: rnd() * 380, r: rnd() < .07 ? 1.9 : 1, fill: "#eef0e8", opacity: .3 + rnd() * .55 }));
+      s.append(el("path", { d: "M0,470 Q450,440 900,470 L900,600 L0,600 Z", fill: "#e8ecef", opacity: .92 }));
+      s.append(el("path", { d: "M370,470 L370,400 L450,360 L530,400 L530,470 Z", fill: "#1a1712" }));
+      s.append(el("path", { d: "M450,360 L370,400 L530,400 Z", fill: "#241f18" }));
+      s.append(el("rect", { x: 470, y: 415, width: 34, height: 30, fill: "#ffca66" }));
+      s.append(el("rect", { x: 402, y: 420, width: 26, height: 50, fill: "#100d09" }));
+      s.append(el("ellipse", { cx: 487, cy: 475, rx: 70, ry: 12, fill: rgrad(d, "g8w", .5, .5, .5, [[0, "#ffca66", .3], [1, "#ffca66", 0]]) }));
+    }
+  }
+];
+function buildGallery() {
+  const grid = $("#galGrid");
+  GALLERY.forEach(gc => {
+    const card = el("div", { class: "panel gal-card" });
+    const artHost = el("div", { class: "gal-art" });
+    const s = gsvg(); gc.art(s); artHost.append(s);
+    const body = el("div", { class: "gal-body" });
+    body.append(el("div", { class: "gal-title" }, el("h3", null, gc.title), el("span", { class: "vibe" }, gc.vibe)));
+    body.append(el("div", { class: "exif" }, ...gc.exif.map(x => el("span", { class: "chip" }, x))));
+    const ul = el("ul", { class: "why" });
+    gc.why.forEach(w => ul.append(el("li", { html: w[0] })));
+    body.append(ul);
+    body.append(el("div", { class: "patt", html: "<b>Pattern</b> — " + gc.pattern }));
+    body.append(tryBtn("Load this recipe →", () => { loadRecipe(gc.tryIt[0], Object.assign({ mode: "M" }, gc.tryIt[1])); switchTab("shoot"); coachSay(gc.tryIt[2], gc.title); }));
+    card.append(artHost, body);
+    grid.append(card);
+  });
+  $("#masters").innerHTML = `
+    <div class="eyebrow">Field trip</div>
+    <h3 style="margin-top:4px">Study the actual masters</h3>
+    <p class="lede" style="font-size:13px">These cards are stylised stand-ins. The real education is staring at world-class frames and reverse-engineering them. Open these portfolios and run the drill below on every image that stops you:</p>
+    <p style="font-size:13.5px;margin:10px 0 0">
+      <a href="https://codymitchell.com" target="_blank" rel="noopener">Cody Mitchell</a> ·
+      <a href="https://www.chrisburkard.com/Stills/Adventure" target="_blank" rel="noopener">Chris Burkard — Adventure</a> ·
+      <a href="https://www.chrisburkard.com/Stills/Landscape" target="_blank" rel="noopener">Chris Burkard — Landscape</a> ·
+      <a href="https://jimmychin.com/stills" target="_blank" rel="noopener">Jimmy Chin</a></p>
+    <ul>
+      <li><b>1 · Read the light:</b> where's the sun? How dim is the scene really (Lesson 9's EV ladder)?</li>
+      <li><b>2 · Read the motion:</b> frozen droplets → 1/1000+. Silky water → seconds. Sharp people → 1/250-ish.</li>
+      <li><b>3 · Read the depth:</b> melted background → f/1.4–2.8 or telephoto. Front-to-back sharp → f/8–11, wide lens, hyperfocal.</li>
+      <li><b>4 · Read the reach:</b> compressed stacked mountains → long lens; huge foregrounds bending away → wide lens up close.</li>
+      <li><b>5 · Guess the full recipe, then recreate it here.</b> Wrong guesses teach fastest.</li>
+    </ul>`;
+}
+/* ============================================================
+   MISSIONS — badges for solved photographic problems
+   ============================================================ */
+const MISSIONS_DATA = [
+  {
+    id: "freeze", emoji: "🥶", badge: "Motion Wizard", scene: "street", title: "Freeze the messenger",
+    brief: "The rider crosses at ~20 km/h. Stop them mid-pedal, crisp as a statue.",
+    goal: "Shutter <b>1/1000 or faster</b> · rider tack sharp · exposure within ⅔ EV. <i>Hint: S mode was invented for this.</i>",
+    setup: { mode: "S", autoIso: true },
+    checks: [
+      { label: "shutter ≥ 1/1000", test: (res) => res.t <= 1 / 999 },
+      { label: "rider sharp", test: (res, st) => st.mo < 2 && st.df < 1.5 && st.sh < 1 },
+      { label: "exposure within ⅔ EV", test: (res) => Math.abs(res.needle) <= .68 }
+    ]
+  },
+  {
+    id: "silky", emoji: "🎐", badge: "Silk Merchant", scene: "falls", title: "Melt the waterfall",
+    brief: "Turn crashing water into one long ribbon of silk.",
+    goal: "Shutter <b>½ second or slower</b> · zero camera shake · exposure within ⅔ EV. <i>Daylight will fight you — check the Field Kit.</i>",
+    setup: { mode: "M", autoIso: false },
+    checks: [
+      { label: "shutter ≥ ½ s", test: (res) => res.t >= .5 },
+      { label: "no camera shake (tripod!)", test: (res, st) => st.sh < 1 },
+      { label: "exposure within ⅔ EV", test: (res) => Math.abs(res.needle) <= .68 }
+    ]
+  },
+  {
+    id: "deep", emoji: "🏔️", badge: "Hyperfocal Hero", scene: "peaks", title: "Sharp from flowers to forever",
+    brief: "Wildflowers at your boots AND the far peaks — all inside the sharp zone at once.",
+    goal: "Green DOF band from <b>≤1.3 m to ∞</b> · exposure within ⅔ EV · no shake. <i>Wide focal length, f/8-ish, focus near the amber H mark.</i>",
+    setup: { mode: "A", autoIso: true },
+    checks: [
+      { label: "sharp zone reaches ∞", test: (res) => { const d = dofCalc(state.focal, res.N, Math.min(state.focus, 9999)); return !isFinite(d.far); } },
+      { label: "sharp zone starts ≤ 1.3 m", test: (res) => { const d = dofCalc(state.focal, res.N, Math.min(state.focus, 9999)); return d.near <= 1.3; } },
+      { label: "exposure ok, no shake", test: (res, st) => Math.abs(res.needle) <= .68 && st.sh < 1 }
+    ]
+  },
+  {
+    id: "creamy", emoji: "🫖", badge: "Bokeh Barista", scene: "portrait", title: "Melt the background",
+    brief: "Golden-hour portrait: friend razor sharp, treeline reduced to warm soup.",
+    goal: "Background <b>creamy</b> (heavy blur) · subject sharp · exposure within ⅔ EV. <i>The kit lens will struggle. There's a prime in the bag…</i>",
+    setup: { mode: "A", autoIso: true },
+    checks: [
+      { label: "background creamy", test: (res, st) => st.bgBlur >= 10 },
+      { label: "subject sharp", test: (res, st) => st.subjSharp },
+      { label: "exposure within ⅔ EV", test: (res) => Math.abs(res.needle) <= .68 }
+    ]
+  },
+  {
+    id: "cafe", emoji: "🕯️", badge: "Available-Light Ninja", scene: "cafe", title: "No flash, no blur, no excuses",
+    brief: "Window-seat portrait in dim café light. Humans wiggle — hold them still without a flash.",
+    goal: "Friend sharp (shutter fast enough for a live human) · exposure within ⅔ EV. <i>Compare kit lens vs prime — feel the ISO difference.</i>",
+    setup: { mode: "A", autoIso: true },
+    checks: [
+      { label: "friend sharp (no motion smear)", test: (res, st) => st.subjSharp },
+      { label: "exposure within ⅔ EV", test: (res) => Math.abs(res.needle) <= .68 }
+    ]
+  },
+  {
+    id: "stars", emoji: "🌌", badge: "Star Sailor", scene: "astro", title: "Catch the Milky Way",
+    brief: "Almost no light at all. Collect enough of it without letting the Earth's rotation smear your stars.",
+    goal: "Exposure within 1 EV · <b>stars still round</b> (not trails) · rock steady. <i>Wide open, high ISO, seconds not minutes.</i>",
+    setup: { mode: "M", autoIso: false, tripod: true },
+    checks: [
+      { label: "bright enough (within 1 EV)", test: (res) => res.needle >= -1.05 && res.needle <= 1.05 },
+      { label: "stars round, not trails", test: (res) => res.t * state.focal * CROP < 460 },
+      { label: "zero shake", test: (res, st) => st.sh < 1 }
+    ]
+  }
+];
+const QUIZ = [
+  { q: "Perfectly exposed at f/8 · 1/250 · ISO 400. You open to f/4 for a softer background — that's +2 stops of light. Which shutter keeps the exposure identical?", opts: ["1/1000", "1/60", "1/500", "1/250"], right: 0, ex: "f/8→f/4 doubles the light twice, so the shutter must halve its time twice: 1/250 → 1/500 → 1/1000." },
+  { q: "You slow the shutter 1/500 → 1/125 to hint some motion (+2 stops). ISO is at 1600. Where should ISO go to hold exposure?", opts: ["ISO 400", "ISO 6400", "ISO 800", "stay at 1600"], right: 0, ex: "Two stops more light means two stops less amplification: 1600 → 800 → 400. Bonus: cleaner file." },
+  { q: "f/2 · 1/30 · ISO 3200, handheld at 50mm-equivalent — shots keep blurring from shake. Same exposure, sharper plan?", opts: ["ISO 12800 + shutter 1/125", "ISO 1600 + shutter 1/15", "f/2.8 + shutter 1/15", "Add +2 exposure comp"], right: 0, ex: "You need shutter ≥ ~1/50. Trading +2 stops of ISO buys 1/30 → 1/125. Grainy but sharp beats clean but smeared." },
+  { q: "Bright day, you want a 1-second silky waterfall. Even at f/22, ISO 160 you're 4 stops overexposed. What's the tool?", opts: ["An ND filter", "Faster shutter", "A tripod alone", "Lower the comp dial"], right: 0, ex: "Nothing inside the triangle can remove light once you've hit base ISO and minimum aperture — the ND filter physically dims the world." },
+  { q: "Kit lens at 45mm (≈68mm full-frame equivalent), handheld, OIS off. Slowest shutter you'd trust?", opts: ["≈ 1/80", "≈ 1/8", "≈ 1 second", "≈ 1/4000 only"], right: 0, ex: "Rule of thumb: 1/(equivalent focal length) → 1/68 ≈ 1/80. OIS buys you a few extra stops; tripods buy you all of them." }
+];
+const Missions = {
+  start(id) {
+    const m = MISSIONS_DATA.find(x => x.id === id);
+    state.mission = id;
+    state.tripod = !!(m.setup && m.setup.tripod);
+    state.nd = 0; state.pan = false; state.comp = 0;
+    if (m.setup) { if (m.setup.mode) state.mode = m.setup.mode; if (m.setup.autoIso != null) state.autoIso = m.setup.autoIso; }
+    switchTab("shoot");
+    mountScene(m.scene, true);
+    coachSay(`<b>Mission: ${m.title}.</b> ${m.brief} ${m.goal}`, "mission briefing");
+    this.buildHud(m);
+    render();
+  },
+  quit() {
+    state.mission = null;
+    $("#missionHud").classList.remove("on");
+    coachSay("Mission shelved. Free-roam mode — every dial is a toy again.", "at ease");
+  },
+  buildHud(m) {
+    const hud = $("#missionHud");
+    hud.innerHTML = "";
+    hud.append(el("span", { class: "mtitle" }, `${m.emoji} MISSION · ${m.title}`));
+    m.checks.forEach((c, i) => hud.append(el("span", { class: "mcheck", "data-ck": i }, el("span", { class: "dot" }, "✓"), c.label)));
+    hud.append(el("span", { class: "mcheck" }, el("span", { class: "dot" }, "✓"), "then press the shutter"));
+    hud.append(el("button", { class: "quit", onclick: () => Missions.quit() }, "abandon mission ✕"));
+    hud.classList.add("on");
+  },
+  updateHud(res) {
+    const m = MISSIONS_DATA.find(x => x.id === state.mission); if (!m) return;
+    const st = computeStatus(res);
+    m.checks.forEach((c, i) => {
+      const elc = $(`#missionHud [data-ck="${i}"]`);
+      if (elc) elc.classList.toggle("ok", !!c.test(res, st));
+    });
+  },
+  onCapture(res, st) {
+    const m = MISSIONS_DATA.find(x => x.id === state.mission); if (!m) return;
+    const fails = m.checks.filter(c => !c.test(res, st));
+    if (!fails.length) this.award(m);
+    else coachSay(`Close! Still missing: <b>${fails.map(f => f.label).join("</b> · <b>")}</b>. Adjust and fire again.`, "mission control");
+  },
+  award(m) {
+    state.badges[m.id] = true;
+    try { localStorage.setItem("xm5_badges", JSON.stringify(state.badges)); } catch (e) { }
+    state.mission = null;
+    $("#missionHud").classList.remove("on");
+    confetti();
+    showOverlay(`
+      <div class="big">${m.emoji}</div>
+      <h2>Badge earned: ${m.badge}</h2>
+      <p>${m.title} — cleared. That's a real photographic skill, not sim points: the same dials do the same thing on the camera in your hands.</p>`,
+      [["Next mission", () => { hideOverlay(); switchTab("missions"); }], ["Keep shooting", hideOverlay]]);
+    buildMissions();
+    updateTabBadges();
+  }
+};
+function buildMissions() {
+  const grid = $("#misGrid");
+  grid.innerHTML = "";
+  MISSIONS_DATA.forEach((m, i) => {
+    const done = !!state.badges[m.id];
+    const card = el("div", { class: "panel mis-card" + (done ? " done" : "") });
+    card.append(el("div", { class: "mnum" }, "MISSION " + (i + 1).toString().padStart(2, "0")));
+    card.append(el("h3", null, `${m.emoji} ${m.title}`));
+    card.append(el("p", null, m.brief));
+    card.append(el("div", { class: "goal", html: m.goal }));
+    card.append(el("div", { class: "mis-foot" },
+      el("span", { class: "mis-badge" }, done ? "🏅 " + m.badge : "badge: " + m.badge),
+      el("button", { class: "startbtn", onclick: () => Missions.start(m.id) }, done ? "Replay" : "Start")));
+    grid.append(card);
+  });
+  // quiz card
+  const done = !!state.badges.quiz;
+  const card = el("div", { class: "panel mis-card" + (done ? " done" : "") });
+  card.append(el("div", { class: "mnum" }, "MISSION 07 · NO CAMERA NEEDED"));
+  card.append(el("h3", null, "🪙 The Stop Exchange"));
+  card.append(el("p", null, "Five trades. Keep the exposure identical every time. 4/5 earns the badge."));
+  const zone = el("div", { class: "quizrow" });
+  card.append(zone);
+  card.append(el("div", { class: "mis-foot" },
+    el("span", { class: "mis-badge" }, done ? "🏅 Stop Trader" : "badge: Stop Trader"),
+    el("button", { class: "startbtn", onclick: () => runQuiz(zone) }, done ? "Replay" : "Start")));
+  grid.append(card);
+}
+function runQuiz(zone) {
+  let qi = 0, score = 0;
+  const step = () => {
+    zone.innerHTML = "";
+    if (qi >= QUIZ.length) {
+      const pass = score >= 4;
+      zone.append(el("div", { class: "quizq", html: `Score: <b>${score}/${QUIZ.length}</b> — ${pass ? "trader certified. 🎉" : "the ladders in Lesson 5 are your friend. Run it back!"}` }));
+      if (pass && !state.badges.quiz) {
+        state.badges.quiz = true;
+        try { localStorage.setItem("xm5_badges", JSON.stringify(state.badges)); } catch (e) { }
+        confetti(); buildMissions(); updateTabBadges();
+      }
+      return;
+    }
+    const q = QUIZ[qi];
+    zone.append(el("div", { class: "quizq", html: `<b>${qi + 1}/${QUIZ.length}</b> · ${q.q}` }));
+    const opts = el("div", { class: "quizopts" });
+    const ex = el("div", { class: "quizex" });
+    // shuffle deterministically by question index
+    const order = [0, 1, 2, 3].map(x => (x + qi) % q.opts.length);
+    order.forEach(oi => {
+      const b = el("button", { class: "quizopt" }, q.opts[oi]);
+      b.addEventListener("click", () => {
+        if (ex.dataset.done) return;
+        ex.dataset.done = "1";
+        const right = oi === q.right;
+        b.classList.add(right ? "right" : "wrong");
+        if (!right) $$(".quizopt", opts).forEach(x => { if (x.textContent === q.opts[q.right]) x.classList.add("right"); });
+        if (right) score++;
+        ex.innerHTML = (right ? "✓ " : "✗ ") + q.ex;
+        setTimeout(() => { qi++; step(); }, 2600);
+      });
+      opts.append(b);
+    });
+    zone.append(opts, ex);
+  };
+  step();
+}
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const colors = ["#3fd68c", "#f2b34c", "#6fb2f0", "#f26d5f", "#e9ebef"];
+  for (let i = 0; i < 70; i++) {
+    const c = el("div", { class: "confetti" });
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = (1.6 + Math.random() * 1.6) + "s";
+    c.style.animationDelay = (Math.random() * .5) + "s";
+    c.style.transform = `rotate(${Math.random() * 360}deg)`;
+    document.body.append(c);
+    setTimeout(() => c.remove(), 3800);
+  }
+}
+function showOverlay(html, actions) {
+  const ovl = $("#ovl");
+  const card = el("div", { class: "ovl-card" });
+  card.innerHTML = html;
+  const acts = el("div", { class: "ovl-actions" });
+  (actions || []).forEach(([lab, fn], i) => acts.append(el("button", { class: i === 0 ? "startbtn" : "ghostbtn", onclick: fn }, lab)));
+  card.append(acts);
+  ovl.innerHTML = ""; ovl.append(card); ovl.classList.add("on");
+}
+function hideOverlay() { $("#ovl").classList.remove("on"); }
+/* ============================================================
+   YOUR X-M5 — annotated tour, specs, day-one setup
+   ============================================================ */
+const HOTSPOTS = [
+  ["Film Simulation dial", "The X‑M5's signature move: PROVIA, Velvia, ASTIA, Classic Chrome, REALA ACE, Classic Neg., Nostalgic Neg., ETERNA and ACROS on a <b>physical dial</b> (plus 3 custom slots; ~20 sims total live in the menus). Colour character with zero menu-diving — the sim's Film Sim dial mirrors it exactly."],
+  ["Mode dial", "AUTO · P · S · A · M plus dedicated <b>Movie</b> and <b>Vlog</b> positions. Your entire learning path lives on this dial — the Lessons tab walks it left to right."],
+  ["Shutter button + front dial", "Half-press = focus & meter, full press = shoot. The dial under your index finger drives the “free” value: aperture in A, shutter in S, program-shift in P."],
+  ["Rear command dial", "Second dial, thumb side, clickable. In M mode you get one dial per job — thumb does shutter, finger does aperture. Feels like flying with two hands."],
+  ["AF joystick", "Nudge the focus point around the frame without leaving the viewfinder— er, screen. Same job as tapping the scene in this sim."],
+  ["Q button", "The Quick menu: a 4×4 grid of your most-used settings (ISO, white balance, face-detect, film sim…). Customise it in week one; it saves a thousand menu trips."],
+  ["Vari-angle touchscreen", "Flips out and around — waist-level street shots, overhead crowds, vlogging to camera. <b>Tap-to-focus works exactly like this sim.</b>"],
+  ["The missing EVF", "There's no eye-level viewfinder — the X‑M5's one honest compromise. In harsh sun: max screen brightness, shade it with your hand, or lean on the histogram instead of your eyes."]
+];
+function buildTour() {
+  const host = $("#tourHost");
+  const grid = el("div", { class: "tour-grid" });
+  const fig = el("div", { class: "panel tour-fig" });
+  const svg = el("svg", { viewBox: "0 0 900 620", role: "img", "aria-label": "X-M5 top plate and back diagram" });
+  const d = el("defs"); svg.append(d);
+  const bodyFill = grad(d, "tpb", 0, 0, 0, 1, [[0, "#3a3d45"], [.5, "#26282e"], [1, "#1b1c21"]]);
+  const silverFill = grad(d, "tps", 0, 0, 0, 1, [[0, "#e6e9ee"], [.5, "#b9bec8"], [1, "#8a8f9a"]]);
+  svg.append(el("text", { x: 20, y: 30, fill: "#6d737f", "font-size": 13, "letter-spacing": 3, "font-family": "Futura,sans-serif" }, "TOP PLATE"));
+  // top view body
+  svg.append(el("rect", { x: 40, y: 60, width: 820, height: 120, rx: 26, fill: bodyFill, stroke: "#4a4e58" }));
+  svg.append(el("rect", { x: 40, y: 74, width: 820, height: 12, rx: 6, fill: "#15161a", opacity: .5 }));
+  // film sim dial (1)
+  const fsd = el("g", { transform: "translate(150,120)" });
+  fsd.append(el("circle", { r: 46, fill: silverFill, stroke: "#5c626e" }));
+  fsd.append(el("circle", { r: 34, fill: "#22242a" }));
+  ["STD", "V", "S", "CC", "RA", "NC", "NN", "E", "A"].forEach((t, i) => {
+    const a = -Math.PI / 2 + i * (Math.PI * 2 / 12);
+    fsd.append(el("text", { x: Math.cos(a) * 40, y: Math.sin(a) * 40 + 3, "text-anchor": "middle", fill: "#2c2e34", "font-size": 8, "font-weight": 700, "font-family": "Futura,sans-serif" }, t));
+  });
+  fsd.append(el("text", { y: 4, "text-anchor": "middle", fill: "#e9ebef", "font-size": 11, "font-family": "Futura,sans-serif" }, "FILM"));
+  svg.append(fsd);
+  // hot shoe
+  svg.append(el("rect", { x: 420, y: 88, width: 74, height: 56, rx: 6, fill: "#191b1f", stroke: "#3c3f47" }));
+  svg.append(el("rect", { x: 432, y: 98, width: 50, height: 36, rx: 3, fill: "#2a2d34" }));
+  // mode dial (2)
+  const md = el("g", { transform: "translate(640,118)" });
+  md.append(el("circle", { r: 42, fill: silverFill, stroke: "#5c626e" }));
+  md.append(el("circle", { r: 30, fill: "#22242a" }));
+  ["AUTO", "P", "S", "A", "M", "🎬", "VLOG"].forEach((t, i) => {
+    const a = -Math.PI / 2 + i * (Math.PI * 2 / 9);
+    md.append(el("text", { x: Math.cos(a) * 36, y: Math.sin(a) * 36 + 3, "text-anchor": "middle", fill: "#2c2e34", "font-size": 7.5, "font-weight": 700, "font-family": "Futura,sans-serif" }, t));
+  });
+  md.append(el("text", { y: 4, "text-anchor": "middle", fill: "#e9ebef", "font-size": 10, "font-family": "Futura,sans-serif" }, "MODE"));
+  svg.append(md);
+  // shutter + front dial (3)
+  svg.append(el("circle", { cx: 780, cy: 108, r: 24, fill: silverFill, stroke: "#5c626e" }));
+  svg.append(el("circle", { cx: 780, cy: 108, r: 12, fill: "#d9dce2", stroke: "#7a7f8a" }));
+  svg.append(el("path", { d: "M746,150 a34,14 0 0,0 68,0", fill: "#191b1f", stroke: "#3c3f47" }));
+  // rear dial nub (4)
+  svg.append(el("rect", { x: 828, y: 92, width: 18, height: 34, rx: 5, fill: "#191b1f", stroke: "#3c3f47" }));
+
+  svg.append(el("text", { x: 20, y: 250, fill: "#6d737f", "font-size": 13, "letter-spacing": 3, "font-family": "Futura,sans-serif" }, "BACK"));
+  // back body
+  svg.append(el("rect", { x: 40, y: 280, width: 820, height: 320, rx: 22, fill: bodyFill, stroke: "#4a4e58" }));
+  // screen (7)
+  svg.append(el("rect", { x: 80, y: 316, width: 470, height: 250, rx: 10, fill: "#0a0b0e", stroke: "#3c3f47" }));
+  svg.append(el("rect", { x: 96, y: 330, width: 438, height: 222, rx: 5, fill: "#12202c" }));
+  svg.append(el("path", { d: "M96,552 L300,470 L534,540 L534,552 Z", fill: "#1d3648" }));
+  svg.append(el("circle", { cx: 420, cy: 380, r: 26, fill: "#f2b34c", opacity: .85 }));
+  svg.append(el("text", { x: 315, y: 445, "text-anchor": "middle", fill: "#3fd68c", "font-size": 12, "font-family": "ui-monospace,Menlo,monospace" }, "[ tap to focus ]"));
+  // joystick (5)
+  svg.append(el("circle", { cx: 690, cy: 380, r: 20, fill: silverFill, stroke: "#5c626e" }));
+  svg.append(el("circle", { cx: 690, cy: 380, r: 9, fill: "#2a2d34" }));
+  // Q (6)
+  svg.append(el("circle", { cx: 780, cy: 340, r: 16, fill: "#22242a", stroke: "#4a4e58" }));
+  svg.append(el("text", { x: 780, y: 345, "text-anchor": "middle", fill: "#cfd4dc", "font-size": 12, "font-weight": 700, "font-family": "Futura,sans-serif" }, "Q"));
+  // misc buttons
+  [[780, 420], [780, 470], [690, 470]].forEach(([x, y]) => svg.append(el("circle", { cx: x, cy: y, r: 13, fill: "#22242a", stroke: "#3c3f47" })));
+  // no EVF marker (8): area above screen
+  svg.append(el("rect", { x: 80, y: 288, width: 200, height: 20, rx: 6, fill: "none", stroke: "#f2b34c", "stroke-dasharray": "5 5", opacity: .7 }));
+
+  const marks = [[150, 60, 1], [640, 64, 2], [780, 76, 3], [846, 86, 4], [690, 348, 5], [808, 322, 6], [315, 300, 7], [180, 274, 8]];
+  marks.forEach(([x, y, n]) => {
+    const g = el("g", { transform: `translate(${x},${y})`, style: "cursor:pointer" });
+    g.append(el("circle", { r: 13, fill: "#f2b34c" }));
+    g.append(el("text", { y: 4.5, "text-anchor": "middle", fill: "#1b1408", "font-size": 12, "font-weight": 800, "font-family": "Futura,sans-serif" }, n));
+    g.addEventListener("click", () => {
+      $$(".hot").forEach((h, i) => h.classList.toggle("onx", i === n - 1));
+      const t = $$(".hot")[n - 1]; if (t) t.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+    svg.append(g);
+  });
+  fig.append(svg, el("p", { class: "ctl-note", style: "margin-top:10px" }, "Simplified diagram — tap a number to read about that control. Cross-check positions with the camera in hand; a few buttons live elsewhere."));
+  const list = el("div", { class: "hotlist" });
+  HOTSPOTS.forEach(([t, b], i) => list.append(el("div", { class: "hot" }, el("span", { class: "hn" }, i + 1), el("div", null, el("b", null, t), el("p", { html: b })))));
+  grid.append(fig, list);
+  host.append(grid);
+
+  const specs = [
+    ["Sensor", "26.1MP APS-C", "X-Trans CMOS 4 — same as far pricier siblings"],
+    ["Processor", "X-Processor 5", "subject-detection autofocus (people, animals, birds, vehicles)"],
+    ["Stabilisation", "None in body", "OIS lenses only — that's why the sim nags about shutter speed"],
+    ["Shutter", "1/4000 mech", "silent electronic to 1/32000 for f/1.4 in sunshine"],
+    ["ISO", "160 – 12800", "extendable 80 – 51200; base 160 is your happy place"],
+    ["Screen", '3.0" vari-angle touch', "no EVF — the one big trade-off"],
+    ["Video", "6.2K/30 open gate", "4K/60, F-Log2 — a vlogging monster if you ever want it"],
+    ["Weight", "≈355 g", "with battery — it will actually be in your bag"],
+    ["Battery", "NP-W126S", "carry one spare, they're small and everywhere"],
+    ["Storage", "1× SD (UHS-I)", "a 128GB V30 card is plenty to start"],
+    ["Film sims", "≈20 on board", "9 + 3 custom slots on the physical dial"],
+    ["Launched at", "≈$799 body", "≈$899 with the XC 15-45 kit zoom (Oct 2024)"]
+  ];
+  const sg = el("div", { class: "spec-grid" });
+  specs.forEach(([k, v, s]) => sg.append(el("div", { class: "spec" }, el("div", { class: "k" }, k), el("div", { class: "v" }, v, el("small", null, s)))));
+  host.append(sg);
+
+  const two = el("div", { class: "tour-grid", style: "margin-top:16px" });
+  const setup = el("div", { class: "panel deckpanel" });
+  setup.innerHTML = `<div class="eyebrow" style="margin-bottom:6px">Day-one setup · 10 minutes</div><h3>Out of the box, into the world</h3>
+    <ul class="checklist">
+      <li><span>Charge the battery, insert the SD card, and <b>format the card in-camera</b> (Menu → wrench icon) before anything else.</span></li>
+      <li><span>Mode dial → <b>A</b>. Set <b>Auto ISO</b>: range 160–6400, minimum shutter “Auto”. This is your home base for month one.</span></li>
+      <li><span>AF mode <b>AF-S</b>, face/eye detection <b>ON</b> for people days.</span></li>
+      <li><span>Image quality: <b>RAW + JPEG Fine</b>. Film sims bake into the JPEG; the RAW keeps every option open for later-you.</span></li>
+      <li><span>Kit lens <b>OIS on</b> (it's the camera's only stabiliser — no IBIS in the body).</span></li>
+      <li><span>Turn on the <b>rule-of-thirds grid</b> and the live <b>histogram</b> — the two overlays this sim has been training you to read.</span></li>
+      <li><span>Film Sim dial → <b>STD (PROVIA)</b> to learn on; reward yourself with Classic Chrome on Sundays.</span></li>
+      <li><span><b>Week-one homework:</b> A mode, one focal length, 200 frames. Review each against the meter & histogram lessons.</span></li>
+    </ul>`;
+  const truths = el("div", { class: "panel deckpanel" });
+  truths.innerHTML = `<div class="eyebrow" style="margin-bottom:6px">Honest truths & happy news</div><h3>Know your camera's character</h3>
+    <ul class="checklist" style="--c:var(--amber)">
+      <li><span><b>No EVF:</b> composing in harsh sun is the #1 gripe. Angle the screen down, boost brightness, trust the histogram.</span></li>
+      <li><span><b>No IBIS:</b> fast primes (no OIS) demand shutter discipline — the handheld-limit warnings in this sim are your training for exactly this.</span></li>
+      <li><span><b>1/4000 mechanical ceiling:</b> f/1.4 at noon needs the electronic shutter (or an ND). Now you know why that ES tag exists.</span></li>
+      <li><span><b>Small grip:</b> add a wrist strap; your pinky will thank you.</span></li>
+    </ul>
+    <div class="hr"></div>
+    <ul class="checklist">
+      <li><span><b>It's tiny</b> — the best camera is the one that's actually with you, and this one always will be.</span></li>
+      <li><span><b>Dial-first design</b> teaches real photography faster than any menu-driven body.</span></li>
+      <li><span><b>Film sims</b> make JPEGs you'll love on day one — motivation is a feature.</span></li>
+      <li><span><b>First lens upgrade</b> when you're ready: the ~$199 XC 35mm f/2 (or the classic XF 35mm f/1.4 from the sim's bag). You already know why: light and melt.</span></li>
+    </ul>`;
+  two.append(setup, truths);
+  host.append(two);
+}
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+const TAB_DEFS = [["shoot", "Shoot"], ["learn", "Learn"], ["gallery", "Gallery"], ["missions", "Missions"], ["camera", "Your X-M5"]];
+function switchTab(id) {
+  $$(".tab").forEach(s => s.classList.toggle("on", s.id === "tab-" + id));
+  $$(".tabbtn").forEach(b => b.classList.toggle("on", b.dataset.tab === id));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function updateTabBadges() {
+  const n = Object.keys(state.badges).length;
+  const b = $('.tabbtn[data-tab="missions"] .cnt');
+  if (b) b.textContent = n ? `🏅${n}/7` : "";
+}
+function buildTabs() {
+  const nav = $("#tabs");
+  TAB_DEFS.forEach(([id, label], i) => {
+    const b = el("button", { class: "tabbtn" + (i === 0 ? " on" : ""), "data-tab": id, onclick: () => switchTab(id) }, label);
+    if (id === "missions") b.append(el("span", { class: "cnt" }));
+    nav.append(b);
+  });
+}
+function buildSceneTabs() {
+  const host = $("#sceneTabs");
+  ["portrait", "peaks", "falls", "street", "cafe", "astro"].forEach(id => {
+    const sc = SCENES[id];
+    host.append(el("button", { class: "scene-tab", "data-scene": id, role: "tab", onclick: () => { mountScene(id); Snd.click(1800, .03, .03); } },
+      el("b", null, sc.icon + " " + sc.name), el("span", null, sc.sub)));
+  });
+}
+function initSound() {
+  const b = $("#sndBtn");
+  const paint = () => { b.textContent = Snd.on ? "♪" : "∅"; b.title = Snd.on ? "Sounds on (dial clicks & shutter)" : "Sounds muted"; b.style.color = Snd.on ? "var(--ink)" : "var(--faint)"; };
+  b.addEventListener("click", () => { Snd.on = !Snd.on; try { localStorage.setItem("xm5_snd", Snd.on ? "1" : "0"); } catch (e) { } paint(); if (Snd.on) Snd.detent(); });
+  paint();
+}
+function onboarding() {
+  let seen = false;
+  try { seen = !!localStorage.getItem("xm5_onb"); } catch (e) { }
+  if (seen) return;
+  const done = () => { try { localStorage.setItem("xm5_onb", "1"); } catch (e) { } };
+  const step3 = () => showOverlay(`
+      <div class="big">🗺️</div><h2>A path that works</h2>
+      <p><b>1.</b> Skim Lessons 1–5 (ten minutes, they're fun).<br><b>2.</b> Clear the Missions in order — each one is a real photographic problem.<br><b>3.</b> Pattern-drill in the Gallery, then point the real camera at the real world.</p>`,
+    [["Start with Lesson 1", () => { done(); hideOverlay(); switchTab("learn"); }],
+    ["Free roam", () => { done(); hideOverlay(); }]]);
+  const step2 = () => showOverlay(`
+      <div class="big">🎛️</div><h2>Everything here is real physics</h2>
+      <p>The scenes react like the world does: aperture melts backgrounds, slow shutters smear the cyclist, ISO buys light and pays in grain. <b>Tap anything on the screen to focus on it</b>, and keep an eye on the three instruments: the screen, the meter, and the green depth-of-field band.</p>`,
+    [["Next", step3], ["Skip", () => { done(); hideOverlay(); }]]);
+  showOverlay(`
+      <div class="big">📷</div><h2>Your first camera, explained by playing</h2>
+      <p>Congratulations on the Fujifilm X‑M5 — a genuinely lovely place to start. This is its flight simulator: every dial behaves like the real one, so everything you learn here transfers straight to the camera in your hands.</p>`,
+    [["Show me how it works", step2], ["Just let me play", () => { done(); hideOverlay(); }]]);
+}
+function boot() {
+  buildTabs();
+  buildSceneTabs();
+  buildDeck();
+  buildDofBar();
+  mountScene("portrait", true);
+  coachSay(SCENES.portrait.coach, "welcome — " + SCENES.portrait.name);
+  buildLearn();
+  buildGallery();
+  buildMissions();
+  buildTour();
+  initSound();
+  updateTabBadges();
+  renderFilmstrip();
+  onboarding();
+}
+boot();
+</script>
+
+</body>
+</html>
